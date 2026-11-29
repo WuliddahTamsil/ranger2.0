@@ -280,7 +280,7 @@ const htmlContent = `<!DOCTYPE html>
     <div class="feat-card" style="border-left-color: #0D7A53;">
       <div class="feat-card-header">
         <div class="feat-title">🍃 1. Geo-Direct (Pemanfaatan Fasilitas Alat Panas Bumi)</div>
-        <span class="feat-badge badge-pge">PGE CoE • Paten Resmi IDS000008612</span>
+        <span class="feat-badge badge-pge">PGE CoE</span>
       </div>
       <div class="feat-grid">
         <div class="feat-col-left">
