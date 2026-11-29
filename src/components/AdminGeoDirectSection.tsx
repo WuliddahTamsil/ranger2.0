@@ -265,6 +265,8 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
           ? parseFloat(cleanMoisture)
           : undefined;
 
+      const isFinishing = dryingStageInput === "COMPLETED";
+
       const updated = await adminUpdateDryingProgress(bookingId, {
         stage: dryingStageInput,
         finalWeightKg: parsedWeight,
@@ -273,19 +275,31 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
       });
 
       if (updated && updated._id) {
-        setSelectedBookingForDetail(updated);
+        setSelectedBookingForDetail({
+          ...updated,
+          bookingStatus: isFinishing ? "COMPLETED" : updated.bookingStatus,
+        });
       } else if (updated) {
         setSelectedBookingForDetail((prev) =>
           prev
             ? {
               ...prev,
+              bookingStatus: isFinishing ? "COMPLETED" : prev.bookingStatus,
               dryingProgress: (updated as any).dryingProgress || (updated as any),
             }
             : null
         );
       }
 
-      Alert.alert("Sukses! 🍃", "Progres operasional dan hasil pengeringan berhasil diperbarui.");
+      if (isFinishing) {
+        setBookingStatusFilter("COMPLETED");
+        Alert.alert(
+          "Transaksi Selesai! 🎉",
+          "Progres pengeringan selesai! Status pesanan kini telah diperbarui menjadi SELESAI dan otomatis tersimpan di Tab 'Selesai'."
+        );
+      } else {
+        Alert.alert("Sukses! 🍃", "Progres operasional dan hasil pengeringan berhasil diperbarui.");
+      }
       refreshAll();
     } catch (err: any) {
       Alert.alert("Gagal", err.message || "Gagal memperbarui progres pengeringan.");
@@ -885,11 +899,19 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
               icon: FileText,
               hasBadge: pendingReviewCount > 0,
             },
+            {
+              key: "COMPLETED_TAB",
+              label: `Transaksi Selesai (${stats?.completedCount ?? bookings.filter((b) => b.bookingStatus === "COMPLETED").length})`,
+              icon: CheckCircle2,
+            },
             { key: "PAYMENT_CONFIG", label: "Metode Bayar", icon: QrCode },
             { key: "DP_LEDGER", label: "Ledger Saldo DP", icon: Coins },
           ].map((tab) => {
             const Icon = tab.icon;
-            const active = subTab === tab.key;
+            const active =
+              tab.key === "COMPLETED_TAB"
+                ? subTab === "BOOKINGS" && bookingStatusFilter === "COMPLETED"
+                : subTab === tab.key && !(tab.key === "BOOKINGS" && bookingStatusFilter === "COMPLETED");
             return (
               <TouchableOpacity
                 key={tab.key}
@@ -898,7 +920,17 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
                   active && styles.subTabBtnActive,
                   tab.hasBadge && !active && { borderColor: "#F59E0B", backgroundColor: "#FFFBEB" },
                 ]}
-                onPress={() => setSubTab(tab.key as any)}
+                onPress={() => {
+                  if (tab.key === "COMPLETED_TAB") {
+                    setBookingStatusFilter("COMPLETED");
+                    setSubTab("BOOKINGS");
+                  } else {
+                    if (tab.key === "BOOKINGS" && bookingStatusFilter === "COMPLETED") {
+                      setBookingStatusFilter("ALL");
+                    }
+                    setSubTab(tab.key as any);
+                  }
+                }}
                 activeOpacity={0.8}
               >
                 <Icon size={14} color={active ? "#0D7A53" : tab.hasBadge ? "#B45309" : "#64748B"} />
@@ -1274,7 +1306,7 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
                           : st === "WAITING_APPROVAL"
                             ? "Siap Approve"
                             : st === "APPROVED"
-                              ? "Disetujui & Operasional"
+                              ? "Operasional Pengeringan"
                               : st === "COMPLETED"
                                 ? "Selesai ✅"
                                 : "Ditolak/Revisi"}
@@ -1301,33 +1333,40 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
                       </Text>
                     </View>
                     <View style={styles.tableBadges}>
-                      {(b.bookingStatus === "APPROVED" || b.bookingStatus === "COMPLETED") && b.dryingProgress?.currentStage && (
-                        <View style={{ backgroundColor: "#ECFDF5", paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, borderWidth: 1, borderColor: "#A7F3D0" }}>
-                          <Text style={{ fontSize: 10, fontWeight: "700", color: "#065F46" }}>
-                            ♨️ {b.dryingProgress.currentStage === "WAITING_COFFEE_RECEIPT"
-                              ? "Penerimaan Kopi"
-                              : b.dryingProgress.currentStage === "DRYING_IN_PROGRESS"
-                                ? "Pengeringan Aktif"
-                                : b.dryingProgress.currentStage === "DRYING_COMPLETED"
-                                  ? "Pengeringan Selesai"
-                                  : b.dryingProgress.currentStage === "READY_FOR_PICKUP"
-                                    ? "Siap Diambil"
-                                    : b.dryingProgress.currentStage === "COMPLETED"
-                                      ? "Selesai"
-                                      : "Dikonfirmasi"}
-                          </Text>
+                      {b.bookingStatus === "COMPLETED" || b.dryingProgress?.currentStage === "COMPLETED" ? (
+                        <View style={{ backgroundColor: "#DCFCE7", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, borderWidth: 1, borderColor: "#86EFAC", flexDirection: "row", alignItems: "center", gap: 3 }}>
+                          <CheckCircle2 size={11} color="#15803D" />
+                          <Text style={{ fontSize: 10, fontWeight: "700", color: "#15803D" }}>Selesai</Text>
                         </View>
+                      ) : (
+                        b.bookingStatus === "APPROVED" && b.dryingProgress?.currentStage && (
+                          <View style={{ backgroundColor: "#ECFDF5", paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, borderWidth: 1, borderColor: "#A7F3D0" }}>
+                            <Text style={{ fontSize: 10, fontWeight: "700", color: "#065F46" }}>
+                              ♨️ {b.dryingProgress.currentStage === "WAITING_COFFEE_RECEIPT"
+                                ? "Penerimaan Kopi"
+                                : b.dryingProgress.currentStage === "DRYING_IN_PROGRESS"
+                                  ? "Pengeringan Aktif"
+                                  : b.dryingProgress.currentStage === "DRYING_COMPLETED"
+                                    ? "Pengeringan Selesai"
+                                    : b.dryingProgress.currentStage === "READY_FOR_PICKUP"
+                                      ? "Siap Diambil"
+                                      : "Dikonfirmasi"}
+                            </Text>
+                          </View>
+                        )
                       )}
                       <View
                         style={[
                           styles.tableStatusBadge,
                           {
                             backgroundColor:
-                              b.bookingStatus === "APPROVED" || b.bookingStatus === "COMPLETED"
+                              b.bookingStatus === "COMPLETED" || b.dryingProgress?.currentStage === "COMPLETED"
                                 ? "#DCFCE7"
-                                : b.bookingStatus === "REJECTED"
-                                  ? "#FEE2E2"
-                                  : "#FEF3C7",
+                                : b.bookingStatus === "APPROVED"
+                                  ? "#DCFCE7"
+                                  : b.bookingStatus === "REJECTED"
+                                    ? "#FEE2E2"
+                                    : "#FEF3C7",
                           },
                         ]}
                       >
@@ -1336,15 +1375,17 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
                             styles.tableStatusBadgeText,
                             {
                               color:
-                                b.bookingStatus === "APPROVED" || b.bookingStatus === "COMPLETED"
+                                b.bookingStatus === "COMPLETED" || b.dryingProgress?.currentStage === "COMPLETED"
                                   ? "#15803D"
-                                  : b.bookingStatus === "REJECTED"
-                                    ? "#B91C1C"
-                                    : "#B45309",
+                                  : b.bookingStatus === "APPROVED"
+                                    ? "#15803D"
+                                    : b.bookingStatus === "REJECTED"
+                                      ? "#B91C1C"
+                                      : "#B45309",
                             },
                           ]}
                         >
-                          {b.bookingStatus === "COMPLETED" ? "SELESAI" : b.bookingStatus}
+                          {b.bookingStatus === "COMPLETED" || b.dryingProgress?.currentStage === "COMPLETED" ? "SELESAI" : b.bookingStatus}
                         </Text>
                       </View>
                     </View>
@@ -1372,7 +1413,27 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
                       <Text style={styles.btnDetailSmallText}>Lihat Detail & Bukti</Text>
                     </TouchableOpacity>
 
-                    {b.bookingStatus === "APPROVED" ? (
+                    {b.bookingStatus === "COMPLETED" || b.dryingProgress?.currentStage === "COMPLETED" ? (
+                      <View style={{ flexDirection: "row", gap: 6 }}>
+                        <TouchableOpacity
+                          style={styles.btnInvoiceSmall}
+                          onPress={() => setSelectedBookingForInvoice(b)}
+                          activeOpacity={0.75}
+                        >
+                          <FileText size={12} color="#FFFFFF" />
+                          <Text style={styles.btnInvoiceSmallText}>Nota (PDF)</Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                          style={[styles.btnProgressSmall, { backgroundColor: "#047857" }]}
+                          onPress={() => setSelectedBookingForDetail(b)}
+                          activeOpacity={0.75}
+                        >
+                          <CheckCircle2 size={12} color="#FFFFFF" />
+                          <Text style={styles.btnProgressSmallText}>Detail Selesai</Text>
+                        </TouchableOpacity>
+                      </View>
+                    ) : b.bookingStatus === "APPROVED" ? (
                       <View style={{ flexDirection: "row", gap: 6 }}>
                         <TouchableOpacity
                           style={styles.btnProgressSmall}
@@ -1405,7 +1466,7 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
                           </TouchableOpacity>
                         )}
 
-                        {b.paymentStatus === "VERIFIED" && (
+                        {b.paymentStatus === "VERIFIED" && b.bookingStatus !== "REJECTED" && (
                           <TouchableOpacity
                             style={styles.btnApproveSmall}
                             onPress={() => openActionModal("APPROVE_BOOKING", b._id)}
@@ -1416,14 +1477,16 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
                           </TouchableOpacity>
                         )}
 
-                        <TouchableOpacity
-                          style={styles.btnRejectSmall}
-                          onPress={() => openActionModal("REJECT_BOOKING", b._id)}
-                          activeOpacity={0.75}
-                        >
-                          <XCircle size={13} color="#DC2626" />
-                          <Text style={styles.btnRejectSmallText}>Tolak/Revisi</Text>
-                        </TouchableOpacity>
+                        {b.bookingStatus !== "REJECTED" && (
+                          <TouchableOpacity
+                            style={styles.btnRejectSmall}
+                            onPress={() => openActionModal("REJECT_BOOKING", b._id)}
+                            activeOpacity={0.75}
+                          >
+                            <XCircle size={13} color="#DC2626" />
+                            <Text style={styles.btnRejectSmallText}>Tolak/Revisi</Text>
+                          </TouchableOpacity>
+                        )}
                       </View>
                     )}
                   </View>
@@ -1986,6 +2049,34 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
 
             {selectedBookingForDetail && (
               <ScrollView style={styles.modalScrollBody}>
+                {/* Completion Status Alert Banner */}
+                {(selectedBookingForDetail.bookingStatus === "COMPLETED" ||
+                  selectedBookingForDetail.dryingProgress?.currentStage === "COMPLETED") && (
+                  <View
+                    style={{
+                      backgroundColor: "#ECFDF5",
+                      borderRadius: 10,
+                      padding: 12,
+                      borderWidth: 1,
+                      borderColor: "#A7F3D0",
+                      marginBottom: 12,
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 10,
+                    }}
+                  >
+                    <CheckCircle2 size={22} color="#059669" />
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontSize: 13, fontWeight: "800", color: "#065F46" }}>
+                        Transaksi Selesai & Tuntas ✅
+                      </Text>
+                      <Text style={{ fontSize: 11, color: "#047857", marginTop: 2 }}>
+                        Seluruh tahapan pengeringan batch telah selesai dan pesanan tersimpan di Tab Transaksi Selesai.
+                      </Text>
+                    </View>
+                  </View>
+                )}
+
                 {/* Proof Preview */}
                 {selectedBookingForDetail.paymentProof?.fileUrl ? (
                   <View style={styles.detailProofBox}>
@@ -2065,7 +2156,26 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
                   <Text style={styles.detailText}>Total Biaya Sewa: {rp(selectedBookingForDetail.pricingSnapshot?.totalRentalCost || 0)}</Text>
                   <Text style={styles.detailText}>Down Payment: {rp(selectedBookingForDetail.pricingSnapshot?.requiredDpAmount || 0)}</Text>
                   <Text style={styles.detailText}>Status Pembayaran: {selectedBookingForDetail.paymentStatus}</Text>
-                  <Text style={styles.detailText}>Status Pengajuan: {selectedBookingForDetail.bookingStatus}</Text>
+                  <Text style={styles.detailText}>
+                    Status Pengajuan:{" "}
+                    <Text
+                      style={{
+                        fontWeight: "800",
+                        color:
+                          selectedBookingForDetail.bookingStatus === "COMPLETED" ||
+                          selectedBookingForDetail.dryingProgress?.currentStage === "COMPLETED"
+                            ? "#15803D"
+                            : selectedBookingForDetail.bookingStatus === "APPROVED"
+                              ? "#15803D"
+                              : "#0D7A53",
+                      }}
+                    >
+                      {selectedBookingForDetail.bookingStatus === "COMPLETED" ||
+                      selectedBookingForDetail.dryingProgress?.currentStage === "COMPLETED"
+                        ? "SELESAI (COMPLETED) ✅"
+                        : selectedBookingForDetail.bookingStatus}
+                    </Text>
+                  </Text>
                 </View>
 
                 {/* Operator Drying Progress Section */}
@@ -2110,6 +2220,23 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
                       );
                     })}
                   </View>
+
+                  {dryingStageInput === "COMPLETED" && (
+                    <View
+                      style={{
+                        backgroundColor: "#ECFDF5",
+                        padding: 8,
+                        borderRadius: 6,
+                        marginVertical: 4,
+                        borderWidth: 1,
+                        borderColor: "#A7F3D0",
+                      }}
+                    >
+                      <Text style={{ fontSize: 11, color: "#065F46", fontWeight: "600" }}>
+                        ℹ️ Memilih "7. Selesai" akan menandai pesanan SELESAI dan memindahkannya ke Tab Transaksi Selesai.
+                      </Text>
+                    </View>
+                  )}
 
                   <View style={[styles.formRow, { marginTop: 6 }]}>
                     <View style={{ flex: 1, marginRight: 8 }}>
@@ -2160,37 +2287,73 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
             )}
 
             <View style={styles.modalFooterActions}>
-              {selectedBookingForDetail?.paymentStatus === "WAITING_VERIFICATION" && (
-                <TouchableOpacity
-                  style={styles.modalActionVerify}
-                  onPress={() => triggerVerifyPayment(selectedBookingForDetail)}
-                  activeOpacity={0.8}
-                >
-                  <CheckCircle2 size={15} color="#FFFFFF" />
-                  <Text style={styles.modalActionText}>Verifikasi DP</Text>
-                </TouchableOpacity>
-              )}
-
-              {selectedBookingForDetail?.paymentStatus === "VERIFIED" &&
-                selectedBookingForDetail?.bookingStatus !== "APPROVED" && (
+              {selectedBookingForDetail?.bookingStatus === "COMPLETED" ||
+              selectedBookingForDetail?.dryingProgress?.currentStage === "COMPLETED" ? (
+                <View style={{ flexDirection: "row", gap: 10, width: "100%" }}>
                   <TouchableOpacity
-                    style={styles.modalActionApprove}
-                    onPress={() => openActionModal("APPROVE_BOOKING", selectedBookingForDetail._id)}
+                    style={[styles.modalActionApprove, { backgroundColor: "#0D7A53", flex: 1 }]}
+                    onPress={() => {
+                      setSelectedBookingForInvoice(selectedBookingForDetail);
+                    }}
                     activeOpacity={0.8}
                   >
-                    <ShieldCheck size={15} color="#FFFFFF" />
-                    <Text style={styles.modalActionText}>Approve Pengajuan</Text>
+                    <FileText size={15} color="#FFFFFF" />
+                    <Text style={styles.modalActionText}>Unduh Nota Resmi</Text>
                   </TouchableOpacity>
-                )}
+                  <TouchableOpacity
+                    style={[
+                      styles.modalActionReject,
+                      {
+                        flex: 1,
+                        backgroundColor: "#F1F5F9",
+                        borderColor: "#CBD5E1",
+                        justifyContent: "center",
+                        alignItems: "center",
+                      },
+                    ]}
+                    onPress={() => setSelectedBookingForDetail(null)}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={[styles.modalActionText, { color: "#475569" }]}>Tutup</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <>
+                  {selectedBookingForDetail?.paymentStatus === "WAITING_VERIFICATION" && (
+                    <TouchableOpacity
+                      style={styles.modalActionVerify}
+                      onPress={() => triggerVerifyPayment(selectedBookingForDetail)}
+                      activeOpacity={0.8}
+                    >
+                      <CheckCircle2 size={15} color="#FFFFFF" />
+                      <Text style={styles.modalActionText}>Verifikasi DP</Text>
+                    </TouchableOpacity>
+                  )}
 
-              <TouchableOpacity
-                style={styles.modalActionReject}
-                onPress={() => openActionModal("REJECT_BOOKING", selectedBookingForDetail!._id)}
-                activeOpacity={0.8}
-              >
-                <XCircle size={15} color="#DC2626" />
-                <Text style={[styles.modalActionText, { color: "#DC2626" }]}>Tolak / Minta Revisi</Text>
-              </TouchableOpacity>
+                  {selectedBookingForDetail?.paymentStatus === "VERIFIED" &&
+                    selectedBookingForDetail?.bookingStatus !== "APPROVED" && (
+                      <TouchableOpacity
+                        style={styles.modalActionApprove}
+                        onPress={() => openActionModal("APPROVE_BOOKING", selectedBookingForDetail._id)}
+                        activeOpacity={0.8}
+                      >
+                        <ShieldCheck size={15} color="#FFFFFF" />
+                        <Text style={styles.modalActionText}>Approve Pengajuan</Text>
+                      </TouchableOpacity>
+                    )}
+
+                  {selectedBookingForDetail?.bookingStatus !== "APPROVED" && (
+                    <TouchableOpacity
+                      style={styles.modalActionReject}
+                      onPress={() => openActionModal("REJECT_BOOKING", selectedBookingForDetail!._id)}
+                      activeOpacity={0.8}
+                    >
+                      <XCircle size={15} color="#DC2626" />
+                      <Text style={[styles.modalActionText, { color: "#DC2626" }]}>Tolak / Minta Revisi</Text>
+                    </TouchableOpacity>
+                  )}
+                </>
+              )}
             </View>
           </View>
         </View>

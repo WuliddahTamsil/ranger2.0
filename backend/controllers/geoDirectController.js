@@ -1723,8 +1723,13 @@ exports.adminGetDashboardStats = async (req, res) => {
       GeoDirectBooking.countDocuments({ bookingStatus: "WAITING_PAYMENT" }),
       GeoDirectBooking.countDocuments({ bookingStatus: "PAYMENT_REVIEW" }),
       GeoDirectBooking.countDocuments({ bookingStatus: "WAITING_APPROVAL" }),
-      GeoDirectBooking.countDocuments({ bookingStatus: "APPROVED" }),
-      GeoDirectBooking.countDocuments({ bookingStatus: "COMPLETED" }),
+      GeoDirectBooking.countDocuments({
+        bookingStatus: "APPROVED",
+        "dryingProgress.currentStage": { $ne: "COMPLETED" },
+      }),
+      GeoDirectBooking.countDocuments({
+        $or: [{ bookingStatus: "COMPLETED" }, { "dryingProgress.currentStage": "COMPLETED" }],
+      }),
       GeoDirectBooking.countDocuments({ bookingStatus: "REJECTED" }),
     ]);
 
@@ -1778,7 +1783,17 @@ exports.adminGetAllBookings = async (req, res) => {
     const query = {};
 
     if (status && status !== "ALL") {
-      query.bookingStatus = status;
+      if (status === "COMPLETED") {
+        query.$or = [
+          { bookingStatus: "COMPLETED" },
+          { "dryingProgress.currentStage": "COMPLETED" },
+        ];
+      } else if (status === "APPROVED") {
+        query.bookingStatus = "APPROVED";
+        query["dryingProgress.currentStage"] = { $ne: "COMPLETED" };
+      } else {
+        query.bookingStatus = status;
+      }
     }
     if (paymentStatus && paymentStatus !== "ALL") {
       query.paymentStatus = paymentStatus;
@@ -2260,8 +2275,10 @@ exports.adminUpdateDryingProgress = async (req, res) => {
         }
         if (stage === "COMPLETED") {
           booking.bookingStatus = "COMPLETED";
+          booking.markModified("bookingStatus");
         }
       }
+      booking.markModified("dryingProgress");
     }
 
     if (initialWeightKg !== undefined && initialWeightKg !== null) {

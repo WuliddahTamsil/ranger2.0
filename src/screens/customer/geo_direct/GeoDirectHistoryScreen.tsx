@@ -96,6 +96,7 @@ export const GeoDirectHistoryScreen: React.FC<GeoDirectHistoryScreenProps> = ({
   // Expanded card tracking state
   const [expandedBookingIds, setExpandedBookingIds] = useState<Record<string, boolean>>({});
   const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [historyFilter, setHistoryFilter] = useState<"ALL" | "ACTIVE" | "COMPLETED">("ALL");
 
   const toggleExpand = (bookingId: string) => {
     setExpandedBookingIds((prev) => ({
@@ -221,6 +222,9 @@ export const GeoDirectHistoryScreen: React.FC<GeoDirectHistoryScreenProps> = ({
   };
 
   const getStatusBadge = (b: GeoDirectBooking) => {
+    if (b.bookingStatus === "COMPLETED" || b.dryingProgress?.currentStage === "COMPLETED") {
+      return { label: "Selesai ✅", bg: "#DCFCE7", text: "#15803D" };
+    }
     switch (b.bookingStatus) {
       case "APPROVED":
         return { label: "Disetujui", bg: "#DCFCE7", text: "#15803D" };
@@ -277,9 +281,58 @@ export const GeoDirectHistoryScreen: React.FC<GeoDirectHistoryScreenProps> = ({
           </Text>
         </View>
 
-        {/* Bookings List Section */}
+        {/* Bookings List Section Header & Filters */}
         <View style={styles.sectionTitleRow}>
-          <Text style={styles.sectionTitle}>Daftar Pengajuan ({bookings.length})</Text>
+          <Text style={styles.sectionTitle}>
+            Daftar Pengajuan ({bookings.filter((b) => {
+              const isCompleted = b.bookingStatus === "COMPLETED" || b.dryingProgress?.currentStage === "COMPLETED";
+              if (historyFilter === "COMPLETED") return isCompleted;
+              if (historyFilter === "ACTIVE") return !isCompleted;
+              return true;
+            }).length})
+          </Text>
+        </View>
+
+        {/* Customer Status Filter Chips */}
+        <View style={{ flexDirection: "row", gap: 8, marginBottom: 12 }}>
+          {[
+            { key: "ALL", label: `Semua (${bookings.length})` },
+            {
+              key: "ACTIVE",
+              label: `Berjalan (${bookings.filter((b) => b.bookingStatus !== "COMPLETED" && b.dryingProgress?.currentStage !== "COMPLETED").length})`,
+            },
+            {
+              key: "COMPLETED",
+              label: `Selesai (${bookings.filter((b) => b.bookingStatus === "COMPLETED" || b.dryingProgress?.currentStage === "COMPLETED").length})`,
+            },
+          ].map((flt) => {
+            const active = historyFilter === flt.key;
+            return (
+              <TouchableOpacity
+                key={flt.key}
+                onPress={() => setHistoryFilter(flt.key as any)}
+                style={{
+                  paddingHorizontal: 12,
+                  paddingVertical: 6,
+                  borderRadius: 20,
+                  backgroundColor: active ? "#0D7A53" : "#F1F5F9",
+                  borderWidth: 1,
+                  borderColor: active ? "#0D7A53" : "#E2E8F0",
+                }}
+                activeOpacity={0.8}
+              >
+                <Text
+                  style={{
+                    fontSize: 12,
+                    fontWeight: active ? "700" : "600",
+                    color: active ? "#FFFFFF" : "#475569",
+                  }}
+                >
+                  {flt.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
 
         {loading ? (
@@ -298,134 +351,154 @@ export const GeoDirectHistoryScreen: React.FC<GeoDirectHistoryScreenProps> = ({
           </View>
         ) : (
           <View style={styles.bookingList}>
-            {bookings.map((b) => {
-              const status = getStatusBadge(b);
-              const isApproved = b.bookingStatus === "APPROVED";
-              const isRejected = b.bookingStatus === "REJECTED";
-              const isUnpaid = b.paymentStatus === "UNPAID" || b.bookingStatus === "WAITING_PAYMENT";
-              const isExpanded = !!expandedBookingIds[b._id];
-              const isCancellingThis = cancellingId === b._id;
+            {bookings
+              .filter((b) => {
+                const isCompleted = b.bookingStatus === "COMPLETED" || b.dryingProgress?.currentStage === "COMPLETED";
+                if (historyFilter === "COMPLETED") return isCompleted;
+                if (historyFilter === "ACTIVE") return !isCompleted;
+                return true;
+              })
+              .map((b) => {
+                const status = getStatusBadge(b);
+                const isCompleted = b.bookingStatus === "COMPLETED" || b.dryingProgress?.currentStage === "COMPLETED";
+                const isApproved = b.bookingStatus === "APPROVED";
+                const isRejected = b.bookingStatus === "REJECTED";
+                const isUnpaid =
+                  (b.paymentStatus === "UNPAID" || b.bookingStatus === "WAITING_PAYMENT") &&
+                  !isApproved &&
+                  !isCompleted;
+                const isExpanded = !!expandedBookingIds[b._id];
+                const isCancellingThis = cancellingId === b._id;
 
-              return (
-                <View key={b._id} style={styles.bookingCard}>
-                  {/* Card Header */}
-                  <View style={styles.bookingCardHeader}>
-                    <View style={{ flex: 1, marginRight: 8 }}>
-                      <Text style={styles.bookingCodeText}>{b.bookingCode}</Text>
-                      <Text style={styles.bookingDateText}>Diajukan: {formatDate(b.createdAt)}</Text>
+                return (
+                  <View key={b._id} style={styles.bookingCard}>
+                    {/* Card Header */}
+                    <View style={styles.bookingCardHeader}>
+                      <View style={{ flex: 1, marginRight: 8 }}>
+                        <Text style={styles.bookingCodeText}>{b.bookingCode}</Text>
+                        <Text style={styles.bookingDateText}>Diajukan: {formatDate(b.createdAt)}</Text>
+                      </View>
+                      <View style={[styles.statusBadge, { backgroundColor: status.bg }]}>
+                        <Text style={[styles.statusBadgeText, { color: status.text }]}>{status.label}</Text>
+                      </View>
                     </View>
-                    <View style={[styles.statusBadge, { backgroundColor: status.bg }]}>
-                      <Text style={[styles.statusBadgeText, { color: status.text }]}>{status.label}</Text>
+
+                    <View style={styles.cardDivider} />
+
+                    {/* Tool & Duration Info */}
+                    <View style={styles.bookingInfoRow}>
+                      <Text style={styles.toolName} numberOfLines={1}>
+                        {b.equipmentSnapshot.name} ({b.equipmentSnapshot.code})
+                      </Text>
+                      <Text style={styles.durationBadge}>{b.rentalSchedule.durationDays} Hari</Text>
                     </View>
-                  </View>
 
-                  <View style={styles.cardDivider} />
-
-                  {/* Tool & Duration Info */}
-                  <View style={styles.bookingInfoRow}>
-                    <Text style={styles.toolName} numberOfLines={1}>
-                      {b.equipmentSnapshot.name} ({b.equipmentSnapshot.code})
+                    <Text style={styles.scheduleText}>
+                      📅 Jadwal: {formatDate(b.rentalSchedule.startDate)} - {formatDate(b.rentalSchedule.endDate)}
                     </Text>
-                    <Text style={styles.durationBadge}>{b.rentalSchedule.durationDays} Hari</Text>
-                  </View>
+                    <Text style={styles.purposeText} numberOfLines={1}>
+                      🎯 Tujuan: {b.usagePurpose}
+                    </Text>
 
-                  <Text style={styles.scheduleText}>
-                    📅 Jadwal: {formatDate(b.rentalSchedule.startDate)} - {formatDate(b.rentalSchedule.endDate)}
-                  </Text>
-                  <Text style={styles.purposeText} numberOfLines={1}>
-                    🎯 Tujuan: {b.usagePurpose}
-                  </Text>
-
-                  {/* Mini Financial Overview (Kompak & Bersih) */}
-                  <View style={styles.finOverviewBox}>
-                    <View style={styles.finCol}>
-                      <Text style={styles.finLabel}>Total Sewa</Text>
-                      <Text style={styles.finVal}>{rp(b.pricingSnapshot.totalRentalCost)}</Text>
+                    {/* Mini Financial Overview (Kompak & Bersih) */}
+                    <View style={styles.finOverviewBox}>
+                      <View style={styles.finCol}>
+                        <Text style={styles.finLabel}>Total Sewa</Text>
+                        <Text style={styles.finVal}>{rp(b.pricingSnapshot.totalRentalCost)}</Text>
+                      </View>
+                      <View style={styles.finCol}>
+                        <Text style={styles.finLabel}>DP ({b.pricingSnapshot.dpPercentage}%)</Text>
+                        <Text style={[styles.finVal, { color: "#0D7A53" }]}>
+                          {rp(b.pricingSnapshot.requiredDpAmount)}
+                        </Text>
+                      </View>
+                      <View style={styles.finCol}>
+                        <Text style={styles.finLabel}>Status DP</Text>
+                        <Text
+                          style={[
+                            styles.finVal,
+                            {
+                              color:
+                                b.paymentStatus === "VERIFIED"
+                                  ? "#16A34A"
+                                  : b.paymentStatus === "WAITING_VERIFICATION"
+                                  ? "#D97706"
+                                  : "#DC2626",
+                            },
+                          ]}
+                        >
+                          {b.paymentStatus === "VERIFIED"
+                            ? "LUNAS DP"
+                            : b.paymentStatus === "WAITING_VERIFICATION"
+                            ? "VERIFIKASI"
+                            : "BELUM BAYAR"}
+                        </Text>
+                      </View>
                     </View>
-                    <View style={styles.finCol}>
-                      <Text style={styles.finLabel}>DP ({b.pricingSnapshot.dpPercentage}%)</Text>
-                      <Text style={[styles.finVal, { color: "#0D7A53" }]}>
-                        {rp(b.pricingSnapshot.requiredDpAmount)}
-                      </Text>
-                    </View>
-                    <View style={styles.finCol}>
-                      <Text style={styles.finLabel}>Status DP</Text>
-                      <Text
-                        style={[
-                          styles.finVal,
-                          {
-                            color:
-                              b.paymentStatus === "VERIFIED"
-                                ? "#16A34A"
-                                : b.paymentStatus === "WAITING_VERIFICATION"
-                                ? "#D97706"
-                                : "#DC2626",
-                          },
-                        ]}
-                      >
-                        {b.paymentStatus === "VERIFIED"
-                          ? "LUNAS DP"
-                          : b.paymentStatus === "WAITING_VERIFICATION"
-                          ? "VERIFIKASI"
-                          : "BELUM BAYAR"}
-                      </Text>
-                    </View>
-                  </View>
 
-                  {/* Slim Action Bar */}
-                  <View style={styles.cardActions}>
-                    <View style={styles.actionRowPrimary}>
-                      {/* Can cancel/delete only if UNPAID */}
-                      {isUnpaid && (
-                        <TouchableOpacity
-                          style={styles.btnActionCancel}
-                          onPress={() => handleCancelBooking(b._id, b.bookingCode)}
-                          activeOpacity={0.75}
-                          disabled={isCancellingThis}
-                        >
-                          {isCancellingThis ? (
-                            <ActivityIndicator size="small" color="#DC2626" />
-                          ) : (
-                            <>
-                              <Trash2 size={13} color="#DC2626" />
-                              <Text style={styles.btnActionCancelText}>Batal</Text>
-                            </>
-                          )}
-                        </TouchableOpacity>
-                      )}
+                    {/* Slim Action Bar */}
+                    <View style={styles.cardActions}>
+                      <View style={styles.actionRowPrimary}>
+                        {/* Can cancel/delete only if UNPAID and not yet completed/approved */}
+                        {isUnpaid && (
+                          <TouchableOpacity
+                            style={styles.btnActionCancel}
+                            onPress={() => handleCancelBooking(b._id, b.bookingCode)}
+                            activeOpacity={0.75}
+                            disabled={isCancellingThis}
+                          >
+                            {isCancellingThis ? (
+                              <ActivityIndicator size="small" color="#DC2626" />
+                            ) : (
+                              <>
+                                <Trash2 size={13} color="#DC2626" />
+                                <Text style={styles.btnActionCancelText}>Batal</Text>
+                              </>
+                            )}
+                          </TouchableOpacity>
+                        )}
 
-                      {/* Primary status-specific action */}
-                      {isApproved ? (
-                        <TouchableOpacity
-                          style={[styles.btnActionPdf, { flex: 1 }]}
-                          onPress={() => setSelectedInvoiceBooking(b)}
-                          activeOpacity={0.8}
-                        >
-                          <FileText size={13} color="#FFFFFF" />
-                          <Text style={styles.btnActionPdfText}>Nota Sewa</Text>
-                        </TouchableOpacity>
-                      ) : isRejected ? (
-                        <TouchableOpacity
-                          style={[styles.btnActionResubmit, { flex: 1 }]}
-                          onPress={() => openResubmitModal(b)}
-                          activeOpacity={0.8}
-                        >
-                          <Text style={styles.btnActionResubmitText}>Revisi</Text>
-                          <ChevronRight size={13} color="#FFFFFF" />
-                        </TouchableOpacity>
-                      ) : (
-                        <TouchableOpacity
-                          style={[styles.btnActionPayment, { flex: 1 }]}
-                          onPress={() => navigate("c_geo_direct_payment", { bookingId: b._id })}
-                          activeOpacity={0.8}
-                        >
-                          <CreditCard size={13} color="#0D7A53" />
-                          <Text style={styles.btnActionPaymentText}>
-                            {b.paymentStatus === "UNPAID" ? "Bayar Tagihan DP" : "Status Bayar"}
-                          </Text>
-                          <ChevronRight size={13} color="#0D7A53" />
-                        </TouchableOpacity>
-                      )}
+                        {/* Primary status-specific action */}
+                        {isCompleted ? (
+                          <TouchableOpacity
+                            style={[styles.btnActionPdf, { flex: 1, backgroundColor: "#047857" }]}
+                            onPress={() => setSelectedInvoiceBooking(b)}
+                            activeOpacity={0.8}
+                          >
+                            <FileText size={13} color="#FFFFFF" />
+                            <Text style={styles.btnActionPdfText}>Nota Sewa Selesai</Text>
+                          </TouchableOpacity>
+                        ) : isApproved ? (
+                          <TouchableOpacity
+                            style={[styles.btnActionPdf, { flex: 1 }]}
+                            onPress={() => setSelectedInvoiceBooking(b)}
+                            activeOpacity={0.8}
+                          >
+                            <FileText size={13} color="#FFFFFF" />
+                            <Text style={styles.btnActionPdfText}>Nota Sewa</Text>
+                          </TouchableOpacity>
+                        ) : isRejected ? (
+                          <TouchableOpacity
+                            style={[styles.btnActionResubmit, { flex: 1 }]}
+                            onPress={() => openResubmitModal(b)}
+                            activeOpacity={0.8}
+                          >
+                            <Text style={styles.btnActionResubmitText}>Revisi</Text>
+                            <ChevronRight size={13} color="#FFFFFF" />
+                          </TouchableOpacity>
+                        ) : (
+                          <TouchableOpacity
+                            style={[styles.btnActionPayment, { flex: 1 }]}
+                            onPress={() => navigate("c_geo_direct_payment", { bookingId: b._id })}
+                            activeOpacity={0.8}
+                          >
+                            <CreditCard size={13} color="#0D7A53" />
+                            <Text style={styles.btnActionPaymentText}>
+                              {b.paymentStatus === "UNPAID" ? "Bayar Tagihan DP" : "Status Bayar"}
+                            </Text>
+                            <ChevronRight size={13} color="#0D7A53" />
+                          </TouchableOpacity>
+                        )}
 
                       {/* Toggle Expand Detail & Tracking */}
                       <TouchableOpacity
