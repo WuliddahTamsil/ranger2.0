@@ -891,7 +891,7 @@ export const Beranda: React.FC<CustomerHomeProps> = ({ navigate, authAccount, on
               id: driverThreadId,
               orderId: o.id,
               participantType: "driver",
-              participantName: o.type === "Kanyaah Ride" ? `${o.driverName} (Driver Georide)` : `${o.driverName} (Kurir)`,
+              participantName: o.type === "Kanyaah Ride" ? `${o.driverName} (Driver Geo-Ride)` : `${o.driverName} (Kurir)`,
               lastMessage: o.type === "Kanyaah Ride" ? `Driver Kanyaah Ride ${o.orderCode || `#${o.id.slice(-5)}`}.` : `Kurir mengantar pesanan #${o.id.slice(-5)}.`,
               updatedAt: "Baru saja",
               unreadCount: 0,
@@ -1437,7 +1437,7 @@ export const Beranda: React.FC<CustomerHomeProps> = ({ navigate, authAccount, on
                   resizeMode="cover"
                 />
               </View>
-              <Text style={styles.launcherLabel} numberOfLines={2}>Georide</Text>
+              <Text style={styles.launcherLabel} numberOfLines={2}>Geo-Ride</Text>
             </TouchableOpacity>
 
             {/* 2. GoSend / Kanyaah Send */}
@@ -1456,7 +1456,7 @@ export const Beranda: React.FC<CustomerHomeProps> = ({ navigate, authAccount, on
                   resizeMode="cover"
                 />
               </View>
-              <Text style={styles.launcherLabel} numberOfLines={2}>Geosend</Text>
+              <Text style={styles.launcherLabel} numberOfLines={2}>Geo-Send</Text>
             </TouchableOpacity>
 
             {/* 3. GoFood / Kanyaah Catering */}
@@ -1475,7 +1475,7 @@ export const Beranda: React.FC<CustomerHomeProps> = ({ navigate, authAccount, on
                   resizeMode="cover"
                 />
               </View>
-              <Text style={styles.launcherLabel} numberOfLines={2}>Geocatering</Text>
+              <Text style={styles.launcherLabel} numberOfLines={2}>Geo-Catering</Text>
             </TouchableOpacity>
 
             {/* 4. GoMart / Kanyaah Shop */}
@@ -1494,7 +1494,7 @@ export const Beranda: React.FC<CustomerHomeProps> = ({ navigate, authAccount, on
                   resizeMode="cover"
                 />
               </View>
-              <Text style={styles.launcherLabel} numberOfLines={2}>Geoshop</Text>
+              <Text style={styles.launcherLabel} numberOfLines={2}>Geo-Shop</Text>
             </TouchableOpacity>
           </View>
 
@@ -1516,7 +1516,7 @@ export const Beranda: React.FC<CustomerHomeProps> = ({ navigate, authAccount, on
                   resizeMode="cover"
                 />
               </View>
-              <Text style={styles.launcherLabel} numberOfLines={1}>Geolaundry</Text>
+              <Text style={styles.launcherLabel} numberOfLines={2}>Geo-Laundry</Text>
             </TouchableOpacity>
 
             {/* 6. Kanyaah Recycle */}
@@ -1535,7 +1535,7 @@ export const Beranda: React.FC<CustomerHomeProps> = ({ navigate, authAccount, on
                   resizeMode="cover"
                 />
               </View>
-              <Text style={styles.launcherLabel} numberOfLines={1}>Georecycle</Text>
+              <Text style={styles.launcherLabel} numberOfLines={2}>Geo-Recycle</Text>
             </TouchableOpacity>
 
             {/* 7. GEOVERSE Point */}
@@ -1563,7 +1563,7 @@ export const Beranda: React.FC<CustomerHomeProps> = ({ navigate, authAccount, on
                   resizeMode="cover"
                 />
               </View>
-              <Text style={styles.launcherLabel} numberOfLines={1}>Geopoint</Text>
+              <Text style={styles.launcherLabel} numberOfLines={2}>Geo-Point</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -1605,7 +1605,7 @@ export const Beranda: React.FC<CustomerHomeProps> = ({ navigate, authAccount, on
                     resizeMode="cover"
                   />
                 </View>
-                <Text style={styles.launcherLabel} numberOfLines={2}>Geomart</Text>
+                <Text style={styles.launcherLabel} numberOfLines={2}>Geo-Mart</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -1623,7 +1623,7 @@ export const Beranda: React.FC<CustomerHomeProps> = ({ navigate, authAccount, on
                     resizeMode="cover"
                   />
                 </View>
-                <Text style={styles.launcherLabel} numberOfLines={2}>Geohomestay</Text>
+                <Text style={styles.launcherLabel} numberOfLines={2}>Geo-Homestay</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -1641,7 +1641,7 @@ export const Beranda: React.FC<CustomerHomeProps> = ({ navigate, authAccount, on
                     resizeMode="cover"
                   />
                 </View>
-                <Text style={styles.launcherLabel} numberOfLines={2}>Geo Direct</Text>
+                <Text style={styles.launcherLabel} numberOfLines={2}>Geo-Direct</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -1875,7 +1875,7 @@ export const Beranda: React.FC<CustomerHomeProps> = ({ navigate, authAccount, on
             >
               <View style={styles.promoCardTop}>
                 <View style={[styles.promoBadgePill, { backgroundColor: "#0D7A53" }]}>
-                  <Text style={styles.promoBadgeText}>GEOSHOP</Text>
+                  <Text style={styles.promoBadgeText}>GEO-SHOP</Text>
                 </View>
                 <Image
                   source={require("../../../assets/kanyaah-shop.png")}
@@ -1927,7 +1927,7 @@ export const Beranda: React.FC<CustomerHomeProps> = ({ navigate, authAccount, on
             >
               <View style={styles.promoCardTop}>
                 <View style={[styles.promoBadgePill, { backgroundColor: "#D97706" }]}>
-                  <Text style={styles.promoBadgeText}>GEOSEND</Text>
+                  <Text style={styles.promoBadgeText}>GEO-SEND</Text>
                 </View>
                 <Image
                   source={require("../../../assets/kanyaah-send.png")}
@@ -1953,7 +1953,7 @@ export const Beranda: React.FC<CustomerHomeProps> = ({ navigate, authAccount, on
             >
               <View style={styles.promoCardTop}>
                 <View style={[styles.promoBadgePill, { backgroundColor: "#EA580C" }]}>
-                  <Text style={styles.promoBadgeText}>GEOCATERING</Text>
+                  <Text style={styles.promoBadgeText}>GEO-CATERING</Text>
                 </View>
                 <Image
                   source={require("../../../assets/kanyaah-catering.png")}
@@ -1978,7 +1978,7 @@ export const Beranda: React.FC<CustomerHomeProps> = ({ navigate, authAccount, on
             >
               <View style={styles.promoCardTop}>
                 <View style={[styles.promoBadgePill, { backgroundColor: "#15803D" }]}>
-                  <Text style={styles.promoBadgeText}>GEORIDE</Text>
+                  <Text style={styles.promoBadgeText}>GEO-RIDE</Text>
                 </View>
                 <Image
                   source={require("../../../assets/kanyaah-ride.png")}
@@ -2004,7 +2004,7 @@ export const Beranda: React.FC<CustomerHomeProps> = ({ navigate, authAccount, on
             >
               <View style={styles.promoCardTop}>
                 <View style={[styles.promoBadgePill, { backgroundColor: "#0284C7" }]}>
-                  <Text style={styles.promoBadgeText}>GEOLAUNDRY</Text>
+                  <Text style={styles.promoBadgeText}>GEO-LAUNDRY</Text>
                 </View>
                 <Image
                   source={require("../../../assets/kanyaah-laundry.png")}
@@ -2030,7 +2030,7 @@ export const Beranda: React.FC<CustomerHomeProps> = ({ navigate, authAccount, on
             >
               <View style={styles.promoCardTop}>
                 <View style={[styles.promoBadgePill, { backgroundColor: "#9333EA" }]}>
-                  <Text style={styles.promoBadgeText}>GEOHOMESTAY</Text>
+                  <Text style={styles.promoBadgeText}>GEO-HOMESTAY</Text>
                 </View>
                 <Image
                   source={require("../../../assets/kanyaah-homestay.png")}
@@ -2633,16 +2633,16 @@ export const Beranda: React.FC<CustomerHomeProps> = ({ navigate, authAccount, on
               <Text style={styles.searchSectionLabel}>Pintasan Layanan</Text>
               <View style={styles.searchShortcutGrid}>
                 {[
-                  { label: "Geomart", icon: Store, color: "#E11D48", bg: "#FFE4E6", route: "c_marketplace" },
-                  { label: "Geoshop", icon: ShoppingBag, color: "#DB2777", bg: "#FDF2F8", route: "c_shop_home" },
-                  { label: "Geocatering", icon: Coffee, color: "#EA580C", bg: "#FFEDD5", route: "c_catering" },
-                  { label: "Geolaundry", icon: Wind, color: "#16A34A", bg: "#F0FDF4", route: "c_laundry" },
-                  { label: "Geohomestay", icon: Building, color: "#9333EA", bg: "#F3E8FF", route: "c_kos" },
-                  { label: "Geo Direct Use", icon: Flame, color: "#0D7A53", bg: "#ECFDF5", route: "c_geo_direct" },
-                  { label: "Georide", icon: Bike, color: "#0D7A53", bg: "#EAF8F0", route: "c_ride" },
-                  { label: "Geosend", icon: Package, color: "#D97706", bg: "#FEF3C7", route: "c_send" },
-                  { label: "Georecycle", icon: Recycle, color: "#0D7A53", bg: "#DCFCE7", route: "c_recycle_home" },
-                  { label: "Geopoint", icon: Sparkles, color: "#CA8A04", bg: "#FEF9C3", route: "c_point_home" },
+                  { label: "Geo-Mart", icon: Store, color: "#E11D48", bg: "#FFE4E6", route: "c_marketplace" },
+                  { label: "Geo-Shop", icon: ShoppingBag, color: "#DB2777", bg: "#FDF2F8", route: "c_shop_home" },
+                  { label: "Geo-Catering", icon: Coffee, color: "#EA580C", bg: "#FFEDD5", route: "c_catering" },
+                  { label: "Geo-Laundry", icon: Wind, color: "#16A34A", bg: "#F0FDF4", route: "c_laundry" },
+                  { label: "Geo-Homestay", icon: Building, color: "#9333EA", bg: "#F3E8FF", route: "c_kos" },
+                  { label: "Geo-Direct", icon: Flame, color: "#0D7A53", bg: "#ECFDF5", route: "c_geo_direct" },
+                  { label: "Geo-Ride", icon: Bike, color: "#0D7A53", bg: "#EAF8F0", route: "c_ride" },
+                  { label: "Geo-Send", icon: Package, color: "#D97706", bg: "#FEF3C7", route: "c_send" },
+                  { label: "Geo-Recycle", icon: Recycle, color: "#0D7A53", bg: "#DCFCE7", route: "c_recycle_home" },
+                  { label: "Geo-Point", icon: Sparkles, color: "#CA8A04", bg: "#FEF9C3", route: "c_point_home" },
                 ].map((s) => {
                   const Icon = s.icon;
                   return (
@@ -2662,55 +2662,55 @@ export const Beranda: React.FC<CustomerHomeProps> = ({ navigate, authAccount, on
                       activeOpacity={0.8}
                     >
                       <View style={[styles.searchShortcutIconBox, { backgroundColor: s.bg }]}>
-                        {s.label === "Georide" || s.label === "Kanyaah Ride" ? (
+                        {s.label === "Geo-Ride" || s.label === "Georide" || s.label === "Kanyaah Ride" ? (
                           <Image
                             source={require("../../../assets/kanyaah-ride.png")}
                             style={{ width: 22, height: 22, borderRadius: 6 }}
                             resizeMode="contain"
                           />
-                        ) : s.label === "Geosend" || s.label === "Kanyaah Send" ? (
+                        ) : s.label === "Geo-Send" || s.label === "Geosend" || s.label === "Kanyaah Send" ? (
                           <Image
                             source={require("../../../assets/kanyaah-send.png")}
                             style={{ width: 22, height: 22, borderRadius: 6 }}
                             resizeMode="contain"
                           />
-                        ) : s.label === "Geolaundry" || s.label === "Kanyaah Laundry" ? (
+                        ) : s.label === "Geo-Laundry" || s.label === "Geolaundry" || s.label === "Kanyaah Laundry" ? (
                           <Image
                             source={require("../../../assets/kanyaah-laundry.png")}
                             style={{ width: 22, height: 22, borderRadius: 6 }}
                             resizeMode="contain"
                           />
-                        ) : s.label === "Geopoint" || s.label === "GEOVERSE Point" ? (
+                        ) : s.label === "Geo-Point" || s.label === "Geopoint" || s.label === "GEOVERSE Point" ? (
                           <Image
                             source={require("../../../assets/kanyaah-point.png")}
                             style={{ width: 22, height: 22, borderRadius: 6 }}
                             resizeMode="contain"
                           />
-                        ) : s.label === "Georecycle" || s.label === "Bank Sampah" ? (
+                        ) : s.label === "Geo-Recycle" || s.label === "Georecycle" || s.label === "Bank Sampah" ? (
                           <Image
                             source={require("../../../assets/kanyaah-recycle.png")}
                             style={{ width: 22, height: 22, borderRadius: 6 }}
                             resizeMode="contain"
                           />
-                        ) : s.label === "Geohomestay" || s.label === "Kos Kamojang" ? (
+                        ) : s.label === "Geo-Homestay" || s.label === "Geohomestay" || s.label === "Kos Kamojang" ? (
                           <Image
                             source={require("../../../assets/kanyaah-homestay.png")}
                             style={{ width: 22, height: 22, borderRadius: 6 }}
                             resizeMode="contain"
                           />
-                        ) : s.label === "Geoshop" || s.label === "Kanyaah Shop" ? (
+                        ) : s.label === "Geo-Shop" || s.label === "Geoshop" || s.label === "Kanyaah Shop" ? (
                           <Image
                             source={require("../../../assets/kanyaah-shop.png")}
                             style={{ width: 22, height: 22, borderRadius: 6 }}
                             resizeMode="contain"
                           />
-                        ) : s.label === "Geocatering" || s.label === "Kanyaah Catering" ? (
+                        ) : s.label === "Geo-Catering" || s.label === "Geocatering" || s.label === "Kanyaah Catering" ? (
                           <Image
                             source={require("../../../assets/kanyaah-catering.png")}
                             style={{ width: 22, height: 22, borderRadius: 6 }}
                             resizeMode="contain"
                           />
-                        ) : s.label === "Geomart" || s.label === "Kanyaah Mart" ? (
+                        ) : s.label === "Geo-Mart" || s.label === "Geomart" || s.label === "Kanyaah Mart" ? (
                           <Image
                             source={require("../../../assets/kanyaah-mart.png")}
                             style={{ width: 22, height: 22, borderRadius: 6 }}
@@ -2957,7 +2957,7 @@ export const Beranda: React.FC<CustomerHomeProps> = ({ navigate, authAccount, on
                 <View style={styles.faqCard}>
                   <Text style={styles.faqQuestion}>Bagaimana cara memesan kurir atau ojek?</Text>
                   <Text style={styles.faqAnswer}>
-                    Gunakan layanan Georide untuk ojek penumpang dan Geosend untuk kirim barang kilat. Masukkan lokasi penjemputan dan tujuan di area Kamojang & Garut.
+                    Gunakan layanan Geo-Ride untuk ojek penumpang dan Geo-Send untuk kirim barang kilat. Masukkan lokasi penjemputan dan tujuan di area Kamojang & Garut.
                   </Text>
                 </View>
               </View>

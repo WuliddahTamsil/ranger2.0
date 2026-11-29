@@ -454,7 +454,7 @@ export const MarketplaceScreen: React.FC<MarketplaceScreenProps> = ({ navigate, 
     if (view === "cart") return "Keranjang Belanja";
     if (view === "checkout") return "Checkout Marketplace";
     if (view === "success") return partialCheckout ? "Pesanan Sebagian Tersimpan" : "Pesanan Dibuat";
-    return "Geomart";
+    return "Geo-Mart";
   }, [view]);
 
   const renderMenu = () => (
@@ -466,7 +466,7 @@ export const MarketplaceScreen: React.FC<MarketplaceScreenProps> = ({ navigate, 
           resizeMode="cover"
         />
         <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 15, fontWeight: "800", color: "#881337" }}>Geomart</Text>
+          <Text style={{ fontSize: 15, fontWeight: "800", color: "#881337" }}>Geo-Mart</Text>
           <Text style={{ fontSize: 11, color: "#9F1239", marginTop: 2 }}>
             Sajian kuliner, jajanan manis & kebutuhan harian UMKM
           </Text>
