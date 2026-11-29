@@ -17,6 +17,7 @@ import {
   Platform,
   Switch,
   Modal,
+  Image,
 } from "react-native";
 import {
   ArrowLeft,
@@ -54,6 +55,7 @@ import {
   GeoDirectDryhouseAvailability,
 } from "../../../services/geoDirectService";
 import { rp } from "../../../utils/formatters";
+import { getEquipmentMainPhoto } from "./geoDirectAssets";
 
 interface GeoDirectBookingScreenProps extends Nav {
   authAccount?: any;
@@ -183,17 +185,25 @@ export const GeoDirectBookingScreen: React.FC<GeoDirectBookingScreenProps> = ({
     return isNaN(val) ? 100 : val;
   }, [rawMaterialKg]);
 
+  const maxCapacityLimit = useMemo(() => {
+    return equipment?.maxBatchCapacityKg || availability?.maxCapacityKg || 6000;
+  }, [equipment, availability]);
+
+  const totalFacilityUnits = useMemo(() => {
+    return equipment?.totalUnits || availability?.totalUnits || 4;
+  }, [equipment, availability]);
+
   const sliderFillPercent = useMemo(() => {
     if (!rawMaterialKg.trim()) return 0;
-    const min = 100;
-    const max = 6000;
+    const min = isDryhouse ? 100 : 10;
+    const max = isDryhouse ? maxCapacityLimit : 10000;
     const clamped = Math.min(Math.max(volumeKg, min), max);
     return ((clamped - min) / (max - min)) * 100;
-  }, [volumeKg, rawMaterialKg]);
+  }, [volumeKg, rawMaterialKg, isDryhouse, maxCapacityLimit]);
 
   const updateVolumeFromRatio = (ratio: number) => {
-    const min = 100;
-    const max = 6000;
+    const min = isDryhouse ? 100 : 10;
+    const max = isDryhouse ? maxCapacityLimit : 10000;
     const clampedRatio = Math.min(Math.max(ratio, 0), 1);
     const rawVal = min + clampedRatio * (max - min);
     const stepped = Math.round(rawVal / 50) * 50;
@@ -225,10 +235,10 @@ export const GeoDirectBookingScreen: React.FC<GeoDirectBookingScreenProps> = ({
         );
         return;
       }
-      if (kg > 6000) {
+      if (kg > maxCapacityLimit) {
         Alert.alert(
           "Volume Melebihi Kapasitas Maksimal",
-          "Kapasitas total fasilitas Dry House adalah maksimal 6.000 kg kopi cherry per batch."
+          `Kapasitas total fasilitas Dry House adalah maksimal ${maxCapacityLimit.toLocaleString("id-ID")} kg kopi cherry per batch.`
         );
         return;
       }
@@ -399,10 +409,10 @@ export const GeoDirectBookingScreen: React.FC<GeoDirectBookingScreenProps> = ({
         );
         return;
       }
-      if (kg > 6000) {
+      if (kg > maxCapacityLimit) {
         Alert.alert(
           "Volume Melebihi Kapasitas Maksimal",
-          "Kapasitas total fasilitas Dryhouse adalah maksimal 6.000 kg kopi cherry per batch."
+          `Kapasitas total fasilitas Dryhouse adalah maksimal ${maxCapacityLimit.toLocaleString("id-ID")} kg kopi cherry per batch.`
         );
         return;
       }
@@ -583,14 +593,22 @@ export const GeoDirectBookingScreen: React.FC<GeoDirectBookingScreenProps> = ({
             {/* Fasilitas Badge Card */}
             <View style={styles.facilityHighlightCard}>
               <View style={styles.facilityHighlightLeft}>
-                <View style={styles.facilityIconCircle}>
-                  <Flame size={20} color="#0D7A53" />
-                </View>
+                {isDryhouse ? (
+                  <Image
+                    source={getEquipmentMainPhoto(equipment.code, equipment.facilityType)}
+                    style={styles.facilityHighlightThumb}
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <View style={styles.facilityIconCircle}>
+                    <Flame size={20} color="#0D7A53" />
+                  </View>
+                )}
                 <View style={{ flex: 1 }}>
                   <Text style={styles.facilityHighlightCode}>{equipment.code} • FASILITAS AKTIF</Text>
                   <Text style={styles.facilityHighlightTitle}>{equipment.name}</Text>
                   <Text style={styles.facilityHighlightSub}>
-                    Kapasitas batch hingga 6.000 kg • Pengeringan berbasis energi panas bumi
+                    Kapasitas batch hingga {maxCapacityLimit.toLocaleString("id-ID")} kg • {totalFacilityUnits} Unit Fasilitas
                   </Text>
                 </View>
               </View>
@@ -656,7 +674,7 @@ export const GeoDirectBookingScreen: React.FC<GeoDirectBookingScreenProps> = ({
                   <input
                     type="range"
                     min={isDryhouse ? "100" : "10"}
-                    max={isDryhouse ? "6000" : "10000"}
+                    max={isDryhouse ? String(maxCapacityLimit) : "10000"}
                     step="50"
                     value={!rawMaterialKg.trim() ? (isDryhouse ? 100 : 10) : volumeKg}
                     onChange={(e) => {
@@ -698,27 +716,31 @@ export const GeoDirectBookingScreen: React.FC<GeoDirectBookingScreenProps> = ({
 
                 <View style={styles.sliderScaleRow}>
                   <Text style={styles.scaleText}>Minimal: {isDryhouse ? "100 kg" : "10 kg"}</Text>
-                  <Text style={styles.scaleText}>Maksimal: {isDryhouse ? "6.000 kg" : "10.000 kg"}</Text>
+                  <Text style={styles.scaleText}>
+                    Maksimal: {isDryhouse ? `${maxCapacityLimit.toLocaleString("id-ID")} kg` : "10.000 kg"}
+                  </Text>
                 </View>
               </View>
 
               {/* Quick Select Buttons */}
               <View style={styles.quickChipsGrid}>
-                {[100, 250, 500, 1000, 2500, 6000].map((stepVal) => {
-                  const isSelected = rawMaterialKg !== "" && volumeKg === stepVal;
-                  return (
-                    <TouchableOpacity
-                      key={stepVal}
-                      style={[styles.quickChip, isSelected && styles.quickChipActive]}
-                      onPress={() => handleQuickVolumeSelect(stepVal)}
-                      activeOpacity={0.75}
-                    >
-                      <Text style={[styles.quickChipText, isSelected && styles.quickChipTextActive]}>
-                        {stepVal >= 1000 ? `${stepVal / 1000} Ton` : `${stepVal} kg`}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
+                {[100, 250, 500, 1000, 2500, maxCapacityLimit]
+                  .filter((v, i, a) => a.indexOf(v) === i && v <= maxCapacityLimit)
+                  .map((stepVal) => {
+                    const isSelected = rawMaterialKg !== "" && volumeKg === stepVal;
+                    return (
+                      <TouchableOpacity
+                        key={stepVal}
+                        style={[styles.quickChip, isSelected && styles.quickChipActive]}
+                        onPress={() => handleQuickVolumeSelect(stepVal)}
+                        activeOpacity={0.75}
+                      >
+                        <Text style={[styles.quickChipText, isSelected && styles.quickChipTextActive]}>
+                          {stepVal >= 1000 ? `${stepVal / 1000} Ton` : `${stepVal} kg`}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
               </View>
             </View>
 
@@ -1834,6 +1856,13 @@ const styles = StyleSheet.create({
     backgroundColor: "#ECFDF5",
     alignItems: "center",
     justifyContent: "center",
+  },
+  facilityHighlightThumb: {
+    width: 54,
+    height: 54,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
   },
   facilityHighlightCode: {
     fontSize: 10,

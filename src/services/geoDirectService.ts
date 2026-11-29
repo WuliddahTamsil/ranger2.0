@@ -21,6 +21,12 @@ export interface GeoProductionParameter {
   helperText?: string;
 }
 
+export interface GeoFeatureItem {
+  title: string;
+  desc: string;
+  icon?: string;
+}
+
 export interface GeoDirectEquipment {
   _id: string;
   code: string;
@@ -34,11 +40,14 @@ export interface GeoDirectEquipment {
   maxCapacityKgPerDay?: number;
   totalUnits?: number;
   maxBatchCapacityKg?: number;
+  features?: GeoFeatureItem[];
+  patentNumber?: string;
   systemStatus?: "OPERATIONAL" | "MAINTENANCE" | "OFFLINE";
   maintenanceNote?: string;
   blackoutDates?: string[];
   rentalTerms: string;
   imageUrl?: string;
+  galleryImages?: string[];
   isAvailable: boolean;
   isActive: boolean;
   basePrice: number;

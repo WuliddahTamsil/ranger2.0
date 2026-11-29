@@ -48,7 +48,17 @@ import {
   X,
   Check,
   Info,
+  Camera,
+  Image as ImageIcon,
+  Upload,
+  Star,
 } from "lucide-react-native";
+import * as ImagePicker from "expo-image-picker";
+import { uploadFileToBackend } from "../services/api";
+import {
+  resolveGeoDirectPhotoSource,
+  DRYHOUSE_PHOTOS,
+} from "../screens/customer/geo_direct/geoDirectAssets";
 import {
   fetchAdminGeoStats,
   fetchAdminGeoBookings,
@@ -159,6 +169,16 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
   const [formMaintenanceNote, setFormMaintenanceNote] = useState("");
   const [formBlackoutDates, setFormBlackoutDates] = useState("");
   const [formImgUrl, setFormImgUrl] = useState("");
+  const [formGalleryList, setFormGalleryList] = useState<string[]>([]);
+  const [uploadingGallery, setUploadingGallery] = useState(false);
+  const [uploadProgressText, setUploadProgressText] = useState("");
+  const [formPatentNumber, setFormPatentNumber] = useState("IDS000008612");
+  const [formFeature1Title, setFormFeature1Title] = useState("Suhu Terkontrol");
+  const [formFeature1Desc, setFormFeature1Desc] = useState("Suhu konstan 40–50°C tanpa risiko kegosongan");
+  const [formFeature2Title, setFormFeature2Title] = useState("Bebas Cuaca");
+  const [formFeature2Desc, setFormFeature2Desc] = useState("Terlindung dari hujan, debu, & over-fermentasi");
+  const [formFeature3Title, setFormFeature3Title] = useState("Mutu Specialty");
+  const [formFeature3Desc, setFormFeature3Desc] = useState("Meningkatkan cup quality dan keseragaman green bean");
   const [formIsAvailable, setFormIsAvailable] = useState(true);
   const [formIsActive, setFormIsActive] = useState(true);
   const [savingEquip, setSavingEquip] = useState(false);
@@ -328,6 +348,146 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
     return () => clearInterval(timer);
   }, [refreshAll]);
 
+  // Media Gallery Picker & Uploader
+  const handlePickGalleryImages = async () => {
+    try {
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== "granted") {
+        Alert.alert("Izin Akses", "Izin akses galeri foto diperlukan untuk memilih foto fasilitas.");
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsMultipleSelection: true,
+        selectionLimit: 10,
+        quality: 0.8,
+        base64: true,
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        setUploadingGallery(true);
+        setUploadProgressText(`Mengunggah ${result.assets.length} foto dari galeri...`);
+
+        const newlyUploaded: string[] = [];
+        for (let i = 0; i < result.assets.length; i++) {
+          const asset = result.assets[i];
+          setUploadProgressText(`Mengunggah foto ${i + 1} dari ${result.assets.length}...`);
+          try {
+            const res = await uploadFileToBackend(
+              asset.uri,
+              asset.fileName || `geodirect_${Date.now()}_${i}.jpg`,
+              asset.mimeType || "image/jpeg",
+              asset.base64 || undefined
+            );
+            const cloudUrl = res?.data?.url || res?.url;
+            if (cloudUrl) {
+              newlyUploaded.push(cloudUrl);
+            } else {
+              const fallbackUri = asset.base64
+                ? `data:${asset.mimeType || "image/jpeg"};base64,${asset.base64}`
+                : asset.uri;
+              newlyUploaded.push(fallbackUri);
+            }
+          } catch (uploadErr) {
+            console.warn("Upload note, using local fallback:", uploadErr);
+            const fallbackUri = asset.base64
+              ? `data:${asset.mimeType || "image/jpeg"};base64,${asset.base64}`
+              : asset.uri;
+            newlyUploaded.push(fallbackUri);
+          }
+        }
+
+        setFormGalleryList((prev) => [...prev, ...newlyUploaded]);
+        if (!formImgUrl && newlyUploaded.length > 0) {
+          setFormImgUrl(newlyUploaded[0]);
+        }
+        setUploadingGallery(false);
+        setUploadProgressText("");
+      }
+    } catch (err: any) {
+      console.warn("Error picking gallery:", err);
+      Alert.alert("Gagal Memilih Foto", err?.message || "Terjadi kesalahan saat membuka galeri.");
+      setUploadingGallery(false);
+      setUploadProgressText("");
+    }
+  };
+
+  const handlePickCameraPhoto = async () => {
+    try {
+      const { status } = await ImagePicker.requestCameraPermissionsAsync();
+      if (status !== "granted") {
+        Alert.alert("Izin Akses", "Izin kamera diperlukan untuk mengambil foto fasilitas langsung.");
+        return;
+      }
+
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ["images"],
+        quality: 0.8,
+        base64: true,
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        setUploadingGallery(true);
+        setUploadProgressText("Mengunggah foto hasil kamera...");
+        const asset = result.assets[0];
+        try {
+          const res = await uploadFileToBackend(
+            asset.uri,
+            asset.fileName || `geodirect_cam_${Date.now()}.jpg`,
+            asset.mimeType || "image/jpeg",
+            asset.base64 || undefined
+          );
+          const cloudUrl = res?.data?.url || res?.url;
+          const finalPhoto =
+            cloudUrl ||
+            (asset.base64 ? `data:${asset.mimeType || "image/jpeg"};base64,${asset.base64}` : asset.uri);
+          setFormGalleryList((prev) => [...prev, finalPhoto]);
+          if (!formImgUrl) setFormImgUrl(finalPhoto);
+        } catch (err) {
+          const fallbackUri = asset.base64
+            ? `data:${asset.mimeType || "image/jpeg"};base64,${asset.base64}`
+            : asset.uri;
+          setFormGalleryList((prev) => [...prev, fallbackUri]);
+          if (!formImgUrl) setFormImgUrl(fallbackUri);
+        } finally {
+          setUploadingGallery(false);
+          setUploadProgressText("");
+        }
+      }
+    } catch (err: any) {
+      Alert.alert("Gagal Membuka Kamera", err?.message || "Terjadi kesalahan.");
+      setUploadingGallery(false);
+      setUploadProgressText("");
+    }
+  };
+
+  const handleRemoveGalleryImage = (idxToRemove: number) => {
+    setFormGalleryList((prev) => {
+      const updated = prev.filter((_, idx) => idx !== idxToRemove);
+      if (prev[idxToRemove] === formImgUrl) {
+        setFormImgUrl(updated[0] || "");
+      }
+      return updated;
+    });
+  };
+
+  const handleSetMainPhoto = (imgUri: string) => {
+    setFormImgUrl(imgUri);
+  };
+
+  const handleResetToOfficialCoEPhotos = () => {
+    setFormGalleryList([
+      "/uploads/geo_direct/dryhouse_main.jpg",
+      "/uploads/geo_direct/dryhouse_meja_pengering.jpg",
+      "/uploads/geo_direct/dryhouse_operator.jpg",
+      "/uploads/geo_direct/dryhouse_pipa_geothermal.jpg",
+      "/uploads/geo_direct/dryhouse_paten_info.jpg",
+    ]);
+    setFormImgUrl("/uploads/geo_direct/dryhouse_main.jpg");
+    Alert.alert("Berhasil", "Galeri foto direset ke 5 foto resmi fasilitas PGE Center of Excellence.");
+  };
+
   // Open Add/Edit Equipment
   const openEquipmentModal = (item?: GeoDirectEquipment) => {
     if (item) {
@@ -349,6 +509,33 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
       setFormMaintenanceNote(item.maintenanceNote || "");
       setFormBlackoutDates(Array.isArray(item.blackoutDates) ? item.blackoutDates.join(", ") : "");
       setFormImgUrl(item.imageUrl || "");
+      setFormGalleryList(
+        Array.isArray(item.galleryImages) && item.galleryImages.length > 0
+          ? item.galleryImages
+          : [
+              "/uploads/geo_direct/dryhouse_main.jpg",
+              "/uploads/geo_direct/dryhouse_meja_pengering.jpg",
+              "/uploads/geo_direct/dryhouse_operator.jpg",
+              "/uploads/geo_direct/dryhouse_pipa_geothermal.jpg",
+              "/uploads/geo_direct/dryhouse_paten_info.jpg",
+            ]
+      );
+      setFormPatentNumber(item.patentNumber || "IDS000008612");
+      if (item.features && item.features.length >= 3) {
+        setFormFeature1Title(item.features[0]?.title || "Suhu Terkontrol");
+        setFormFeature1Desc(item.features[0]?.desc || "Suhu konstan 40–50°C tanpa risiko kegosongan");
+        setFormFeature2Title(item.features[1]?.title || "Bebas Cuaca");
+        setFormFeature2Desc(item.features[1]?.desc || "Terlindung dari hujan, debu, & over-fermentasi");
+        setFormFeature3Title(item.features[2]?.title || "Mutu Specialty");
+        setFormFeature3Desc(item.features[2]?.desc || "Meningkatkan cup quality dan keseragaman green bean");
+      } else {
+        setFormFeature1Title("Suhu Terkontrol");
+        setFormFeature1Desc("Suhu konstan 40–50°C tanpa risiko kegosongan");
+        setFormFeature2Title("Bebas Cuaca");
+        setFormFeature2Desc("Terlindung dari hujan, debu, & over-fermentasi");
+        setFormFeature3Title("Mutu Specialty");
+        setFormFeature3Desc("Meningkatkan cup quality dan keseragaman green bean");
+      }
       setFormIsAvailable(item.isAvailable !== false);
       setFormIsActive(item.isActive !== false);
     } else {
@@ -369,7 +556,21 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
       setFormSystemStatus("OPERATIONAL");
       setFormMaintenanceNote("");
       setFormBlackoutDates("");
-      setFormImgUrl("");
+      setFormImgUrl("/uploads/geo_direct/dryhouse_main.jpg");
+      setFormGalleryList([
+        "/uploads/geo_direct/dryhouse_main.jpg",
+        "/uploads/geo_direct/dryhouse_meja_pengering.jpg",
+        "/uploads/geo_direct/dryhouse_operator.jpg",
+        "/uploads/geo_direct/dryhouse_pipa_geothermal.jpg",
+        "/uploads/geo_direct/dryhouse_paten_info.jpg",
+      ]);
+      setFormPatentNumber("IDS000008612");
+      setFormFeature1Title("Suhu Terkontrol");
+      setFormFeature1Desc("Suhu konstan 40–50°C tanpa risiko kegosongan");
+      setFormFeature2Title("Bebas Cuaca");
+      setFormFeature2Desc("Terlindung dari hujan, debu, & over-fermentasi");
+      setFormFeature3Title("Mutu Specialty");
+      setFormFeature3Desc("Meningkatkan cup quality dan keseragaman green bean");
       setFormIsAvailable(true);
       setFormIsActive(true);
     }
@@ -404,7 +605,26 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
           .split(",")
           .map((s) => s.trim())
           .filter((s) => s.length > 0),
-        imageUrl: formImgUrl.trim(),
+        imageUrl: formImgUrl.trim() || formGalleryList[0] || "/uploads/geo_direct/dryhouse_main.jpg",
+        galleryImages: formGalleryList.filter(Boolean),
+        patentNumber: formPatentNumber.trim() || "IDS000008612",
+        features: [
+          {
+            title: formFeature1Title.trim() || "Suhu Terkontrol",
+            desc: formFeature1Desc.trim() || "Suhu konstan 40–50°C tanpa risiko kegosongan",
+            icon: "thermometer",
+          },
+          {
+            title: formFeature2Title.trim() || "Bebas Cuaca",
+            desc: formFeature2Desc.trim() || "Terlindung dari hujan, debu, & over-fermentasi",
+            icon: "sun",
+          },
+          {
+            title: formFeature3Title.trim() || "Mutu Specialty",
+            desc: formFeature3Desc.trim() || "Meningkatkan cup quality dan keseragaman green bean",
+            icon: "sparkles",
+          },
+        ],
         isAvailable: formIsAvailable,
         isActive: formIsActive,
       };
@@ -862,9 +1082,22 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
             {equipments.map((eq) => (
               <View key={eq._id} style={styles.equipRow}>
                 <View style={styles.equipInfoCol}>
-                  <View style={styles.equipCodeBadge}>
-                    <Text style={styles.equipCodeBadgeText}>{eq.code}</Text>
-                  </View>
+                  {eq.facilityType === "DRYHOUSE" || eq.code === "EQ-01" ? (
+                    <View style={styles.equipThumbBox}>
+                      <Image
+                        source={require("../../assets/geo_direct/dryhouse_main.jpg")}
+                        style={styles.equipThumbImg}
+                        resizeMode="cover"
+                      />
+                      <View style={styles.equipCodeBadgeOverlay}>
+                        <Text style={styles.equipCodeBadgeOverlayText}>{eq.code}</Text>
+                      </View>
+                    </View>
+                  ) : (
+                    <View style={styles.equipCodeBadge}>
+                      <Text style={styles.equipCodeBadgeText}>{eq.code}</Text>
+                    </View>
+                  )}
                   <View style={{ flex: 1, marginLeft: 10 }}>
                     <Text style={styles.equipName}>{eq.name}</Text>
                     <Text style={styles.equipSub} numberOfLines={1}>
@@ -875,6 +1108,9 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
                         {eq.basePrice > 0 ? `${rp(eq.basePrice)}/${eq.pricingUnit}` : "Harga: Menunggu PGE"}
                       </Text>
                       <Text style={styles.equipMetaDp}>DP: {eq.dpPercentage}%</Text>
+                      <Text style={styles.equipMetaUnits}>
+                        {eq.totalUnits || 4} Unit • Max {(eq.maxBatchCapacityKg || 6000).toLocaleString("id-ID")} kg
+                      </Text>
                       <Text style={[styles.equipMetaStatus, { color: eq.isAvailable ? "#16A34A" : "#DC2626" }]}>
                         {eq.isAvailable ? "Tersedia" : "Digunakan"}
                       </Text>
@@ -932,14 +1168,14 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
                     {st === "ALL"
                       ? "Semua"
                       : st === "WAITING_PAYMENT"
-                      ? "Menunggu DP"
-                      : st === "PAYMENT_REVIEW"
-                      ? "Verifikasi DP"
-                      : st === "WAITING_APPROVAL"
-                      ? "Siap Approve"
-                      : st === "APPROVED"
-                      ? "Disetujui & Operasional"
-                      : "Ditolak/Revisi"}
+                        ? "Menunggu DP"
+                        : st === "PAYMENT_REVIEW"
+                          ? "Verifikasi DP"
+                          : st === "WAITING_APPROVAL"
+                            ? "Siap Approve"
+                            : st === "APPROVED"
+                              ? "Disetujui & Operasional"
+                              : "Ditolak/Revisi"}
                   </Text>
                 </TouchableOpacity>
               ))}
@@ -969,14 +1205,14 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
                             ♨️ {b.dryingProgress.currentStage === "WAITING_COFFEE_RECEIPT"
                               ? "Penerimaan Kopi"
                               : b.dryingProgress.currentStage === "DRYING_IN_PROGRESS"
-                              ? "Pengeringan Aktif"
-                              : b.dryingProgress.currentStage === "DRYING_COMPLETED"
-                              ? "Pengeringan Selesai"
-                              : b.dryingProgress.currentStage === "READY_FOR_PICKUP"
-                              ? "Siap Diambil"
-                              : b.dryingProgress.currentStage === "COMPLETED"
-                              ? "Selesai"
-                              : "Dikonfirmasi"}
+                                ? "Pengeringan Aktif"
+                                : b.dryingProgress.currentStage === "DRYING_COMPLETED"
+                                  ? "Pengeringan Selesai"
+                                  : b.dryingProgress.currentStage === "READY_FOR_PICKUP"
+                                    ? "Siap Diambil"
+                                    : b.dryingProgress.currentStage === "COMPLETED"
+                                      ? "Selesai"
+                                      : "Dikonfirmasi"}
                           </Text>
                         </View>
                       )}
@@ -1307,8 +1543,75 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
               </View>
 
               <View style={styles.formGroup}>
-                <Text style={styles.formLabel}>Deskripsi Singkat</Text>
-                <TextInput style={[styles.formInput, { height: 50 }]} value={formDesc} onChangeText={setFormDesc} multiline />
+                <Text style={styles.formLabel}>Deskripsi Singkat * (Tampil di Hero Banner Customer)</Text>
+                <TextInput style={[styles.formInput, { height: 60 }]} value={formDesc} onChangeText={setFormDesc} multiline />
+                <Text style={{ fontSize: 10, color: "#64748B", marginTop: 2 }}>
+                  Deskripsi alat ini langsung sinkron dan tampil di banner utama pelanggan.
+                </Text>
+              </View>
+
+              {/* PENGATURAN 3 KARTU FITUR UNGGULAN */}
+              <View style={{ backgroundColor: "#EFF6FF", padding: 12, borderRadius: 10, borderWidth: 1, borderColor: "#BFDBFE", marginVertical: 8 }}>
+                <Text style={{ fontSize: 13, fontWeight: "700", color: "#1E40AF", marginBottom: 4 }}>
+                  ✨ Pengaturan 3 Kartu Fitur Unggulan (Tampil di Customer)
+                </Text>
+                <Text style={{ fontSize: 10.5, color: "#3B82F6", marginBottom: 10 }}>
+                  Sesuaikan judul dan deskripsi 3 kartu keunggulan fitur yang terlihat di halaman detail customer.
+                </Text>
+
+                {/* Fitur 1 */}
+                <View style={{ backgroundColor: "#FFFFFF", padding: 10, borderRadius: 8, marginBottom: 8, borderWidth: 1, borderColor: "#DBEAFE" }}>
+                  <Text style={{ fontSize: 11, fontWeight: "700", color: "#1E3A8A", marginBottom: 4 }}>Fitur #1 (Ikon Termometer)</Text>
+                  <TextInput
+                    style={[styles.formInput, { marginBottom: 6 }]}
+                    value={formFeature1Title}
+                    onChangeText={setFormFeature1Title}
+                    placeholder="Judul Fitur 1 (Contoh: Suhu Terkontrol)"
+                  />
+                  <TextInput
+                    style={[styles.formInput, { height: 42 }]}
+                    value={formFeature1Desc}
+                    onChangeText={setFormFeature1Desc}
+                    placeholder="Deskripsi Fitur 1 (Contoh: Suhu konstan 40–50°C tanpa risiko kegosongan)"
+                    multiline
+                  />
+                </View>
+
+                {/* Fitur 2 */}
+                <View style={{ backgroundColor: "#FFFFFF", padding: 10, borderRadius: 8, marginBottom: 8, borderWidth: 1, borderColor: "#DBEAFE" }}>
+                  <Text style={{ fontSize: 11, fontWeight: "700", color: "#1E3A8A", marginBottom: 4 }}>Fitur #2 (Ikon Cuaca/Matahari)</Text>
+                  <TextInput
+                    style={[styles.formInput, { marginBottom: 6 }]}
+                    value={formFeature2Title}
+                    onChangeText={setFormFeature2Title}
+                    placeholder="Judul Fitur 2 (Contoh: Bebas Cuaca)"
+                  />
+                  <TextInput
+                    style={[styles.formInput, { height: 42 }]}
+                    value={formFeature2Desc}
+                    onChangeText={setFormFeature2Desc}
+                    placeholder="Deskripsi Fitur 2 (Contoh: Terlindung dari hujan, debu, & over-fermentasi)"
+                    multiline
+                  />
+                </View>
+
+                {/* Fitur 3 */}
+                <View style={{ backgroundColor: "#FFFFFF", padding: 10, borderRadius: 8, borderWidth: 1, borderColor: "#DBEAFE" }}>
+                  <Text style={{ fontSize: 11, fontWeight: "700", color: "#1E3A8A", marginBottom: 4 }}>Fitur #3 (Ikon Mutu/Bintang)</Text>
+                  <TextInput
+                    style={[styles.formInput, { marginBottom: 6 }]}
+                    value={formFeature3Title}
+                    onChangeText={setFormFeature3Title}
+                    placeholder="Judul Fitur 3 (Contoh: Mutu Specialty)"
+                  />
+                  <TextInput
+                    style={[styles.formInput, { height: 42 }]}
+                    value={formFeature3Desc}
+                    onChangeText={setFormFeature3Desc}
+                    placeholder="Deskripsi Fitur 3 (Contoh: Meningkatkan cup quality dan keseragaman green bean)"
+                    multiline
+                  />
+                </View>
               </View>
 
               <View style={styles.formGroup}>
@@ -1322,8 +1625,8 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
               </View>
 
               <View style={styles.formGroup}>
-                <Text style={styles.formLabel}>Kapasitas Alat</Text>
-                <TextInput style={styles.formInput} value={formCapacity} onChangeText={setFormCapacity} />
+                <Text style={styles.formLabel}>Kapasitas Alat (Teks Label)</Text>
+                <TextInput style={styles.formInput} value={formCapacity} onChangeText={setFormCapacity} placeholder="Contoh: 4 Unit • Maksimal 6.000 kg / batch" />
               </View>
 
               <View style={styles.formGroup}>
@@ -1331,9 +1634,121 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
                 <TextInput style={[styles.formInput, { height: 60 }]} value={formTerms} onChangeText={setFormTerms} multiline />
               </View>
 
-              <View style={styles.formGroup}>
-                <Text style={styles.formLabel}>URL Foto Alat</Text>
-                <TextInput style={styles.formInput} value={formImgUrl} onChangeText={setFormImgUrl} placeholder="https://..." />
+              {/* MEDIA & FOTO FASILITAS (UPLOAD LANGSUNG DARI GALERI HP) */}
+              <View style={{ backgroundColor: "#F8FAFC", padding: 12, borderRadius: 12, borderWidth: 1, borderColor: "#CBD5E1", marginVertical: 8 }}>
+                <View style={{ marginBottom: 8 }}>
+                  <Text style={{ fontSize: 13, fontWeight: "700", color: "#0F172A" }}>
+                    📸 Foto & Galeri Fasilitas ({formGalleryList.length} Foto)
+                  </Text>
+                  <Text style={{ fontSize: 10.5, color: "#64748B", marginTop: 2 }}>
+                    Upload foto fasilitas langsung dari galeri HP atau kamera (bukan link URL teks).
+                  </Text>
+                </View>
+
+                {/* Upload Action Buttons */}
+                <View style={{ flexDirection: "row", gap: 8, marginBottom: 12 }}>
+                  <TouchableOpacity
+                    style={styles.btnPickFromGallery}
+                    onPress={handlePickGalleryImages}
+                    activeOpacity={0.8}
+                    disabled={uploadingGallery}
+                  >
+                    <ImageIcon size={15} color="#FFFFFF" />
+                    <Text style={styles.btnPickFromGalleryText}>+ Unggah dari Galeri</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={styles.btnPickFromCamera}
+                    onPress={handlePickCameraPhoto}
+                    activeOpacity={0.8}
+                    disabled={uploadingGallery}
+                  >
+                    <Camera size={15} color="#0D7A53" />
+                    <Text style={styles.btnPickFromCameraText}>Kamera</Text>
+                  </TouchableOpacity>
+                </View>
+
+                {/* Upload Progress Indicator */}
+                {uploadingGallery && (
+                  <View style={styles.uploadProgressBox}>
+                    <ActivityIndicator size="small" color="#0D7A53" />
+                    <Text style={styles.uploadProgressText}>
+                      {uploadProgressText || "Sedang memproses & mengunggah foto..."}
+                    </Text>
+                  </View>
+                )}
+
+                {/* Gallery Thumbnails Grid */}
+                {formGalleryList.length > 0 ? (
+                  <View style={styles.galleryGridContainer}>
+                    {formGalleryList.map((imgUri, idx) => {
+                      const isMain = formImgUrl ? imgUri === formImgUrl : idx === 0;
+                      return (
+                        <View key={`gal_${idx}`} style={[styles.galleryThumbCard, isMain && styles.galleryThumbCardMain]}>
+                          <Image
+                            source={resolveGeoDirectPhotoSource(imgUri)}
+                            style={styles.galleryThumbImg}
+                            resizeMode="cover"
+                          />
+
+                          {/* Top-Right Remove Button */}
+                          <TouchableOpacity
+                            style={styles.galleryThumbRemoveBtn}
+                            onPress={() => handleRemoveGalleryImage(idx)}
+                            activeOpacity={0.8}
+                          >
+                            <X size={12} color="#FFFFFF" />
+                          </TouchableOpacity>
+
+                          {/* Main Badge / Set as Main Button */}
+                          {isMain ? (
+                            <View style={styles.galleryThumbMainBadge}>
+                              <Star size={9} color="#FFFFFF" fill="#FFFFFF" />
+                              <Text style={styles.galleryThumbMainBadgeText}>Utama</Text>
+                            </View>
+                          ) : (
+                            <TouchableOpacity
+                              style={styles.galleryThumbSetMainBtn}
+                              onPress={() => handleSetMainPhoto(imgUri)}
+                              activeOpacity={0.8}
+                            >
+                              <Text style={styles.galleryThumbSetMainBtnText}>Set Utama</Text>
+                            </TouchableOpacity>
+                          )}
+                        </View>
+                      );
+                    })}
+                  </View>
+                ) : (
+                  <View style={styles.emptyGalleryBox}>
+                    <ImageIcon size={28} color="#94A3B8" />
+                    <Text style={styles.emptyGalleryText}>Belum ada foto yang diunggah.</Text>
+                    <Text style={styles.emptyGallerySub}>
+                      Ketuk tombol "+ Unggah dari Galeri" di atas untuk menambahkan foto.
+                    </Text>
+                  </View>
+                )}
+
+                {/* Reset to PGE CoE Official Preset */}
+                <TouchableOpacity
+                  style={styles.btnResetCoE}
+                  onPress={handleResetToOfficialCoEPhotos}
+                  activeOpacity={0.8}
+                >
+                  <RefreshCw size={12} color="#0D7A53" />
+                  <Text style={styles.btnResetCoEText}>Pasang 5 Foto Resmi PGE CoE</Text>
+                </TouchableOpacity>
+
+                {/* Patent Number */}
+                <View style={[styles.formGroup, { marginTop: 12 }]}>
+                  <Text style={styles.formLabel}>Nomor Paten Resmi Inovasi PGE</Text>
+                  <TextInput
+                    style={styles.formInput}
+                    value={formPatentNumber}
+                    onChangeText={setFormPatentNumber}
+                    placeholder="IDS000008612"
+                  />
+                </View>
               </View>
 
               {/* Pengaturan Ketersediaan, Kapasitas & Jadwal Sistem */}
@@ -1946,6 +2361,33 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     marginTop: 2,
   },
+  equipThumbBox: {
+    width: 48,
+    height: 48,
+    borderRadius: 8,
+    overflow: "hidden",
+    position: "relative",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  equipThumbImg: {
+    width: "100%",
+    height: "100%",
+  },
+  equipCodeBadgeOverlay: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: "rgba(15, 23, 42, 0.75)",
+    paddingVertical: 1,
+    alignItems: "center",
+  },
+  equipCodeBadgeOverlayText: {
+    fontSize: 9,
+    fontWeight: "800",
+    color: "#FFFFFF",
+  },
   equipCodeBadgeText: {
     fontSize: 10,
     fontWeight: "800",
@@ -1975,6 +2417,15 @@ const styles = StyleSheet.create({
   equipMetaDp: {
     fontSize: 10,
     color: "#64748B",
+  },
+  equipMetaUnits: {
+    fontSize: 10,
+    fontWeight: "600",
+    color: "#0369A1",
+    backgroundColor: "#E0F2FE",
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 4,
   },
   equipMetaStatus: {
     fontSize: 10,
@@ -2507,5 +2958,159 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "700",
     color: "#FFFFFF",
+  },
+  btnPickFromGallery: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    backgroundColor: "#0D7A53",
+    paddingVertical: 10,
+    borderRadius: 8,
+  },
+  btnPickFromGalleryText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#FFFFFF",
+  },
+  btnPickFromCamera: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    backgroundColor: "#EAF8F0",
+    borderWidth: 1,
+    borderColor: "#A7F3D0",
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 8,
+  },
+  btnPickFromCameraText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#0D7A53",
+  },
+  uploadProgressBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: "#ECFDF5",
+    borderWidth: 1,
+    borderColor: "#A7F3D0",
+    padding: 10,
+    borderRadius: 8,
+    marginBottom: 10,
+  },
+  uploadProgressText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: "#065F46",
+  },
+  galleryGridContainer: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginTop: 4,
+  },
+  galleryThumbCard: {
+    width: 78,
+    height: 78,
+    borderRadius: 10,
+    overflow: "hidden",
+    position: "relative",
+    borderWidth: 1.5,
+    borderColor: "#CBD5E1",
+    backgroundColor: "#0F172A",
+  },
+  galleryThumbCardMain: {
+    borderColor: "#0D7A53",
+    borderWidth: 2,
+  },
+  galleryThumbImg: {
+    width: "100%",
+    height: "100%",
+  },
+  galleryThumbRemoveBtn: {
+    position: "absolute",
+    top: 3,
+    right: 3,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: "rgba(220, 38, 38, 0.9)",
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 10,
+  },
+  galleryThumbMainBadge: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: "rgba(13, 122, 83, 0.9)",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 3,
+    paddingVertical: 2,
+  },
+  galleryThumbMainBadgeText: {
+    fontSize: 8.5,
+    fontWeight: "800",
+    color: "#FFFFFF",
+  },
+  galleryThumbSetMainBtn: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: "rgba(15, 23, 42, 0.75)",
+    paddingVertical: 2,
+    alignItems: "center",
+  },
+  galleryThumbSetMainBtnText: {
+    fontSize: 8.5,
+    fontWeight: "700",
+    color: "#FFFFFF",
+  },
+  emptyGalleryBox: {
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 18,
+    backgroundColor: "#F1F5F9",
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    borderStyle: "dashed",
+  },
+  emptyGalleryText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#475569",
+    marginTop: 6,
+  },
+  emptyGallerySub: {
+    fontSize: 10.5,
+    color: "#64748B",
+    marginTop: 2,
+    textAlign: "center",
+  },
+  btnResetCoE: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 8,
+    marginTop: 10,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: "#CBD5E1",
+  },
+  btnResetCoEText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: "#0D7A53",
   },
 });
