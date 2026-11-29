@@ -133,56 +133,6 @@ async function ensureDefaultEquipments() {
     ];
 
     await GeoDirectEquipment.insertMany(defaultList);
-  } else {
-    // Ensure EQ-01 has Dryhouse formula & capacity
-    try {
-      await GeoDirectEquipment.updateOne(
-        { code: "EQ-01" },
-        {
-          $set: {
-            name: "Geothermal Dry House",
-            facilityType: "DRYHOUSE",
-            description:
-              "Layanan pemanfaatan fasilitas pengeringan berbasis geothermal yang memungkinkan petani, koperasi, dan pelaku UMKM mengakses teknologi pengeringan secara praktis, terukur, dan efisien melalui pemesanan digital.",
-            capacity: "4 Unit • Maksimal 6.000 kg / batch (Min. 100 kg)",
-            maxCapacityKgPerDay: 6000,
-            basePrice: 1000,
-            pricingUnit: "per_kg",
-            pricingFormulaType: "DRYHOUSE_TIERED",
-            isAvailable: true,
-            comingSoon: false,
-            isActive: true,
-          },
-        }
-      );
-      await GeoDirectEquipment.updateOne(
-        { code: "EQ-02" },
-        {
-          $set: {
-            name: "Geothermal Dehydrator",
-            facilityType: "DEHYDRATOR",
-            isAvailable: false,
-            comingSoon: true,
-            isActive: true,
-          },
-        }
-      );
-      await GeoDirectEquipment.updateOne(
-        { code: "EQ-03" },
-        {
-          $set: {
-            name: "Geothermal Dry Tube",
-            facilityType: "DRY_TUBE",
-            isAvailable: false,
-            comingSoon: true,
-            isActive: true,
-          },
-        }
-      );
-      await GeoDirectEquipment.updateOne({ code: "EQ-04" }, { $set: { isActive: false } });
-    } catch (syncErr) {
-      console.warn("Facility sync error:", syncErr.message);
-    }
   }
 }
 
@@ -373,6 +323,7 @@ exports.adminCreateEquipment = async (req, res) => {
       pricingFormulaType: pricingFormulaType || "STANDARD_DAILY",
       productionParameters: Array.isArray(productionParameters) ? productionParameters : [],
       isAvailable: isAvailable !== false,
+      comingSoon: req.body.comingSoon !== undefined ? Boolean(req.body.comingSoon) : (isAvailable === false),
       isActive: isActive !== false,
       updatedBy: adminId,
     });
@@ -408,11 +359,36 @@ exports.adminUpdateEquipment = async (req, res) => {
       updateData.code = String(updateData.code).trim().toUpperCase();
     }
 
-    const equipment = await GeoDirectEquipment.findByIdAndUpdate(
-      id,
-      updateData,
-      { new: true, runValidators: true }
-    );
+    // Auto-sync isAvailable and comingSoon
+    if (updateData.isAvailable === true) {
+      if (updateData.comingSoon === undefined || updateData.comingSoon === true) {
+        updateData.comingSoon = false;
+      }
+    } else if (updateData.isAvailable === false) {
+      if (updateData.comingSoon === undefined && !updateData.systemStatus) {
+        updateData.comingSoon = true;
+      }
+    }
+
+    if (updateData.comingSoon === true && updateData.isAvailable === undefined) {
+      updateData.isAvailable = false;
+    }
+
+    let equipment = null;
+    if (mongoose.Types.ObjectId.isValid(id)) {
+      equipment = await GeoDirectEquipment.findByIdAndUpdate(
+        id,
+        updateData,
+        { new: true, runValidators: true }
+      );
+    }
+    if (!equipment) {
+      equipment = await GeoDirectEquipment.findOneAndUpdate(
+        { code: String(id).trim().toUpperCase() },
+        updateData,
+        { new: true, runValidators: true }
+      );
+    }
 
     if (!equipment) {
       return res.status(404).json({

@@ -536,7 +536,7 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
         setFormFeature3Title("Mutu Specialty");
         setFormFeature3Desc("Meningkatkan cup quality dan keseragaman green bean");
       }
-      setFormIsAvailable(item.isAvailable !== false);
+      setFormIsAvailable(item.isAvailable === true && item.comingSoon !== true);
       setFormIsActive(item.isActive !== false);
     } else {
       setEditingEquipId(null);
@@ -626,6 +626,7 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
           },
         ],
         isAvailable: formIsAvailable,
+        comingSoon: !formIsAvailable,
         isActive: formIsActive,
       };
 
@@ -1113,21 +1114,31 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
                   <View style={styles.equipInfoCol}>
                     <View style={styles.equipTitleRow}>
                       <Text style={styles.equipName} numberOfLines={1}>{eq.name}</Text>
-                      <View
-                        style={[
-                          styles.equipStatusBadge,
-                          { backgroundColor: eq.isAvailable ? "#DCFCE7" : "#FEE2E2" },
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.equipStatusBadgeText,
-                            { color: eq.isAvailable ? "#15803D" : "#DC2626" },
-                          ]}
-                        >
-                          {eq.isAvailable ? "Tersedia" : "Digunakan"}
-                        </Text>
-                      </View>
+                      {(() => {
+                        const isAvail = eq.isAvailable === true && eq.comingSoon !== true;
+                        const isComing = eq.comingSoon === true;
+                        const isMaint = eq.systemStatus === "MAINTENANCE";
+                        const isOffline = eq.systemStatus === "OFFLINE";
+                        const bg = isAvail ? "#DCFCE7" : isComing || isMaint ? "#FEF3C7" : "#FEE2E2";
+                        const textColor = isAvail ? "#15803D" : isComing || isMaint ? "#B45309" : "#DC2626";
+                        const label = isAvail
+                          ? "Tersedia"
+                          : isComing
+                          ? "Coming Soon"
+                          : isMaint
+                          ? "Maintenance"
+                          : isOffline
+                          ? "Offline"
+                          : "Digunakan";
+
+                        return (
+                          <View style={[styles.equipStatusBadge, { backgroundColor: bg }]}>
+                            <Text style={[styles.equipStatusBadgeText, { color: textColor }]}>
+                              {label}
+                            </Text>
+                          </View>
+                        );
+                      })()}
                     </View>
                     <Text style={styles.equipSub} numberOfLines={1}>
                       {eq.description || "Fasilitas pemanfaatan panas bumi PGE Kamojang"}
