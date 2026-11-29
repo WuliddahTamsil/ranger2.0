@@ -829,60 +829,66 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
           <View style={styles.headerIconWrap}>
             <Flame size={20} color="#0D7A53" />
           </View>
-          <View>
-            <Text style={styles.headerTitle}>Manajemen Geo Direct Use</Text>
-            <Text style={styles.headerSubtitle}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.headerTitle} numberOfLines={1}>Manajemen Geo Direct Use</Text>
+            <Text style={styles.headerSubtitle} numberOfLines={1}>
               Penyewaan Alat PGE Center of Excellence Area Kamojang
             </Text>
           </View>
         </View>
 
         <TouchableOpacity onPress={refreshAll} style={styles.refreshBtn} activeOpacity={0.75}>
-          <RefreshCw size={14} color="#0D7A53" />
+          <RefreshCw size={13} color="#0D7A53" />
           <Text style={styles.refreshBtnText}>Perbarui</Text>
         </TouchableOpacity>
       </View>
 
       {/* Sub-Tabs Navigator */}
-      <View style={styles.subTabsRow}>
-        {[
-          { key: "OVERVIEW", label: "Statistik", icon: TrendingUp },
-          { key: "EQUIPMENT", label: "Katalog Alat", icon: Layers },
-          {
-            key: "BOOKINGS",
-            label: pendingReviewCount > 0 ? `Pengajuan & Approval (${pendingReviewCount})` : "Pengajuan & Approval",
-            icon: FileText,
-            hasBadge: pendingReviewCount > 0,
-          },
-          { key: "PAYMENT_CONFIG", label: "Metode Bayar", icon: QrCode },
-          { key: "DP_LEDGER", label: "Ledger Saldo DP", icon: Coins },
-        ].map((tab) => {
-          const Icon = tab.icon;
-          const active = subTab === tab.key;
-          return (
-            <TouchableOpacity
-              key={tab.key}
-              style={[
-                styles.subTabBtn,
-                active && styles.subTabBtnActive,
-                tab.hasBadge && !active && { borderColor: "#F59E0B", backgroundColor: "#FFFBEB" },
-              ]}
-              onPress={() => setSubTab(tab.key as any)}
-              activeOpacity={0.8}
-            >
-              <Icon size={14} color={active ? "#0D7A53" : tab.hasBadge ? "#B45309" : "#64748B"} />
-              <Text
+      <View style={{ backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "#E2E8F0" }}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.subTabsRow}
+        >
+          {[
+            { key: "OVERVIEW", label: "Statistik", icon: TrendingUp },
+            { key: "EQUIPMENT", label: "Katalog Alat", icon: Layers },
+            {
+              key: "BOOKINGS",
+              label: pendingReviewCount > 0 ? `Pengajuan & Approval (${pendingReviewCount})` : "Pengajuan & Approval",
+              icon: FileText,
+              hasBadge: pendingReviewCount > 0,
+            },
+            { key: "PAYMENT_CONFIG", label: "Metode Bayar", icon: QrCode },
+            { key: "DP_LEDGER", label: "Ledger Saldo DP", icon: Coins },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = subTab === tab.key;
+            return (
+              <TouchableOpacity
+                key={tab.key}
                 style={[
-                  styles.subTabBtnText,
-                  active && styles.subTabBtnTextActive,
-                  tab.hasBadge && !active && { color: "#B45309", fontWeight: "700" },
+                  styles.subTabBtn,
+                  active && styles.subTabBtnActive,
+                  tab.hasBadge && !active && { borderColor: "#F59E0B", backgroundColor: "#FFFBEB" },
                 ]}
+                onPress={() => setSubTab(tab.key as any)}
+                activeOpacity={0.8}
               >
-                {tab.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
+                <Icon size={14} color={active ? "#0D7A53" : tab.hasBadge ? "#B45309" : "#64748B"} />
+                <Text
+                  style={[
+                    styles.subTabBtnText,
+                    active && styles.subTabBtnTextActive,
+                    tab.hasBadge && !active && { color: "#B45309", fontWeight: "700" },
+                  ]}
+                >
+                  {tab.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
       </View>
 
       {loading && (
@@ -894,7 +900,7 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
 
       {/* SUB-TAB 1: OVERVIEW */}
       {subTab === "OVERVIEW" && (
-        <ScrollView style={styles.tabContent} contentContainerStyle={styles.tabContentInner}>
+        <View style={styles.tabContentInner}>
           {/* Key Metric Cards */}
           <View style={styles.statsGrid}>
             <TouchableOpacity
@@ -904,7 +910,7 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
             >
               <Text style={styles.statLabel}>Total Alat CoE</Text>
               <Text style={styles.statVal}>{stats?.totalEquipments || equipments.length}</Text>
-              <Text style={styles.statSub}>Placeholder & Aktif →</Text>
+              <Text style={styles.statSub} numberOfLines={1}>Placeholder & Aktif →</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -917,7 +923,7 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
             >
               <Text style={styles.statLabel}>Total Pengajuan</Text>
               <Text style={styles.statVal}>{stats?.totalBookings ?? bookings.length}</Text>
-              <Text style={styles.statSub}>Seluruh Transaksi →</Text>
+              <Text style={styles.statSub} numberOfLines={1}>Seluruh Transaksi →</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -939,8 +945,8 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
               <Text style={[styles.statVal, { color: "#B45309" }]}>
                 {stats?.paymentReviewCount ?? pendingReviewCount}
               </Text>
-              <Text style={[styles.statSub, { color: "#B45309", fontWeight: "700" }]}>
-                {pendingReviewCount > 0 ? "⚡ Perlu Verifikasi Segera →" : "Perlu Verifikasi Bukti"}
+              <Text style={[styles.statSub, { color: "#B45309", fontWeight: "700" }]} numberOfLines={1}>
+                {pendingReviewCount > 0 ? "Verifikasi Sekarang →" : "Perlu Verifikasi Bukti"}
               </Text>
             </TouchableOpacity>
 
@@ -956,7 +962,7 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
               <Text style={[styles.statVal, { color: "#1D4ED8" }]}>
                 {stats?.waitingApprovalCount || 0}
               </Text>
-              <Text style={[styles.statSub, { color: "#1D4ED8" }]}>DP Terverifikasi →</Text>
+              <Text style={[styles.statSub, { color: "#1D4ED8" }]} numberOfLines={1}>DP Terverifikasi →</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -971,7 +977,7 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
               <Text style={[styles.statVal, { color: "#15803D" }]}>
                 {stats?.approvedCount || 0}
               </Text>
-              <Text style={[styles.statSub, { color: "#15803D" }]}>Nota Diterbitkan →</Text>
+              <Text style={[styles.statSub, { color: "#15803D" }]} numberOfLines={1}>Nota Diterbitkan →</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -986,7 +992,7 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
               <Text style={[styles.statVal, { color: "#DC2626" }]}>
                 {stats?.rejectedCount || 0}
               </Text>
-              <Text style={[styles.statSub, { color: "#DC2626" }]}>DP Disimpan di Ledger →</Text>
+              <Text style={[styles.statSub, { color: "#DC2626" }]} numberOfLines={1}>DP di Ledger →</Text>
             </TouchableOpacity>
           </View>
 
@@ -1004,7 +1010,7 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
             >
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 6 }}>
                 <Clock size={16} color="#B45309" />
-                <Text style={{ fontSize: 14, fontWeight: "700", color: "#92400E" }}>
+                <Text style={{ fontSize: 14, fontWeight: "700", color: "#92400E", flex: 1 }}>
                   Ada {pendingReviewCount} Pembayaran DP Menunggu Verifikasi Admin
                 </Text>
               </View>
@@ -1014,8 +1020,8 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
               <TouchableOpacity
                 style={{
                   backgroundColor: "#0D7A53",
-                  borderRadius: 8,
-                  paddingVertical: 10,
+                  borderRadius: 10,
+                  paddingVertical: 11,
                   paddingHorizontal: 14,
                   flexDirection: "row",
                   alignItems: "center",
@@ -1028,9 +1034,9 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
                 }}
                 activeOpacity={0.8}
               >
-                <CheckCircle2 size={15} color="#FFFFFF" />
+                <CheckCircle2 size={16} color="#FFFFFF" />
                 <Text style={{ color: "#FFFFFF", fontSize: 13, fontWeight: "700" }}>
-                  Buka Tab Pengajuan & Approval Sekarang
+                  Buka & Verifikasi Bukti Pembayaran DP ({pendingReviewCount})
                 </Text>
               </TouchableOpacity>
             </View>
@@ -1064,12 +1070,12 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
               melainkan tersimpan di tab "Ledger Saldo DP" untuk digunakan saat customer mengajukan revisi.
             </Text>
           </View>
-        </ScrollView>
+        </View>
       )}
 
       {/* SUB-TAB 2: EQUIPMENT MANAGEMENT */}
       {subTab === "EQUIPMENT" && (
-        <ScrollView style={styles.tabContent} contentContainerStyle={styles.tabContentInner}>
+        <View style={styles.tabContentInner}>
           <View style={styles.actionHeaderRow}>
             <Text style={styles.actionHeaderTitle}>Daftar Alat CoE ({equipments.length})</Text>
             <TouchableOpacity style={styles.btnAdd} onPress={() => openEquipmentModal()} activeOpacity={0.8}>
@@ -1137,12 +1143,12 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
               </View>
             ))}
           </View>
-        </ScrollView>
+        </View>
       )}
 
       {/* SUB-TAB 3: BOOKINGS & APPROVALS */}
       {subTab === "BOOKINGS" && (
-        <ScrollView style={styles.tabContent} contentContainerStyle={styles.tabContentInner}>
+        <View style={styles.tabContentInner}>
           {/* Search & Filter Bar */}
           <View style={styles.filterBar}>
             <View style={styles.searchBox}>
@@ -1329,12 +1335,12 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
               ))
             )}
           </View>
-        </ScrollView>
+        </View>
       )}
 
       {/* SUB-TAB 4: PAYMENT CONFIGURATION */}
       {subTab === "PAYMENT_CONFIG" && (
-        <ScrollView style={styles.tabContent} contentContainerStyle={styles.tabContentInner}>
+        <View style={styles.tabContentInner}>
           <View style={styles.configCard}>
             <Text style={styles.configCardTitle}>Pengaturan QRIS PGE Area Kamojang</Text>
             <View style={styles.configSwitchRow}>
@@ -1453,12 +1459,12 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
               )}
             </TouchableOpacity>
           </View>
-        </ScrollView>
+        </View>
       )}
 
       {/* SUB-TAB 5: DP BALANCE LEDGER */}
       {subTab === "DP_LEDGER" && (
-        <ScrollView style={styles.tabContent} contentContainerStyle={styles.tabContentInner}>
+        <View style={styles.tabContentInner}>
           <View style={styles.guidanceBox}>
             <Text style={styles.guidanceTitle}>Audit Trail Saldo DP Customer (Financial Integrity)</Text>
             <Text style={styles.guidanceText}>
@@ -1495,7 +1501,7 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
               ))
             )}
           </View>
-        </ScrollView>
+        </View>
       )}
 
       {/* Equipment Add/Edit Modal */}
@@ -2128,23 +2134,27 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 16,
     paddingTop: 16,
-    paddingBottom: 12,
+    paddingBottom: 14,
     backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
     borderBottomColor: "#E2E8F0",
+    gap: 10,
   },
   topHeaderTitleRow: {
     flexDirection: "row",
     alignItems: "center",
+    flex: 1,
+    minWidth: 0,
   },
   headerIconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     backgroundColor: "#EAF8F0",
     alignItems: "center",
     justifyContent: "center",
     marginRight: 10,
+    flexShrink: 0,
   },
   headerTitle: {
     fontSize: 15,
@@ -2154,44 +2164,51 @@ const styles = StyleSheet.create({
   headerSubtitle: {
     fontSize: 11,
     color: "#64748B",
+    marginTop: 1,
   },
   refreshBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: 5,
     backgroundColor: "#EAF8F0",
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
     borderRadius: 8,
+    flexShrink: 0,
   },
   refreshBtnText: {
     fontSize: 12,
-    fontWeight: "600",
+    fontWeight: "700",
     color: "#0D7A53",
   },
   subTabsRow: {
     flexDirection: "row",
-    backgroundColor: "#FFFFFF",
     paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: "#E2E8F0",
-    gap: 6,
+    paddingVertical: 10,
+    gap: 8,
+    alignItems: "center",
   },
   subTabBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 6,
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
     backgroundColor: "#F1F5F9",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
   },
   subTabBtnActive: {
-    backgroundColor: "#EAF8F0",
+    backgroundColor: "#FFFFFF",
+    borderColor: "#0D7A53",
+    shadowColor: "#0D7A53",
+    shadowOpacity: 0.08,
+    shadowRadius: 3,
+    elevation: 2,
   },
   subTabBtnText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "600",
     color: "#64748B",
   },
@@ -2221,14 +2238,15 @@ const styles = StyleSheet.create({
   statsGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 12,
+    gap: 10,
     marginBottom: 16,
   },
   statCard: {
-    width: "48%",
+    flex: 1,
+    minWidth: "46%",
     backgroundColor: "#FFFFFF",
     borderRadius: 12,
-    padding: 14,
+    padding: 13,
     borderWidth: 1,
     borderColor: "#E2E8F0",
   },
