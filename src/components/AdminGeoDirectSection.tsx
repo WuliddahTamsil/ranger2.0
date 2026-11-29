@@ -881,7 +881,7 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
             { key: "EQUIPMENT", label: "Katalog Alat", icon: Layers },
             {
               key: "BOOKINGS",
-              label: pendingReviewCount > 0 ? `Pengajuan & Approval (${pendingReviewCount})` : "Pengajuan & Approval",
+              label: pendingReviewCount > 0 ? `Pengajuan & Transaksi (${pendingReviewCount})` : "Pengajuan & Transaksi",
               icon: FileText,
               hasBadge: pendingReviewCount > 0,
             },
@@ -1004,6 +1004,21 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
                 {stats?.approvedCount || 0}
               </Text>
               <Text style={[styles.statSub, { color: "#15803D" }]} numberOfLines={1}>Nota Diterbitkan →</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.statCard, { backgroundColor: "#ECFDF5", borderColor: "#6EE7B7" }]}
+              onPress={() => {
+                setBookingStatusFilter("COMPLETED");
+                setSubTab("BOOKINGS");
+              }}
+              activeOpacity={0.75}
+            >
+              <Text style={[styles.statLabel, { color: "#065F46" }]}>Selesai (Completed)</Text>
+              <Text style={[styles.statVal, { color: "#059669" }]}>
+                {stats?.completedCount ?? bookings.filter((b) => b.bookingStatus === "COMPLETED").length}
+              </Text>
+              <Text style={[styles.statSub, { color: "#059669" }]} numberOfLines={1}>Pengeringan Selesai →</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -1242,7 +1257,7 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
             </View>
 
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterPills}>
-              {["ALL", "WAITING_PAYMENT", "PAYMENT_REVIEW", "WAITING_APPROVAL", "APPROVED", "REJECTED"].map((st) => (
+              {["ALL", "WAITING_PAYMENT", "PAYMENT_REVIEW", "WAITING_APPROVAL", "APPROVED", "COMPLETED", "REJECTED"].map((st) => (
                 <TouchableOpacity
                   key={st}
                   style={[styles.filterPill, bookingStatusFilter === st && styles.filterPillActive]}
@@ -1260,7 +1275,9 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
                             ? "Siap Approve"
                             : st === "APPROVED"
                               ? "Disetujui & Operasional"
-                              : "Ditolak/Revisi"}
+                              : st === "COMPLETED"
+                                ? "Selesai ✅"
+                                : "Ditolak/Revisi"}
                   </Text>
                 </TouchableOpacity>
               ))}
@@ -1284,7 +1301,7 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
                       </Text>
                     </View>
                     <View style={styles.tableBadges}>
-                      {b.bookingStatus === "APPROVED" && b.dryingProgress?.currentStage && (
+                      {(b.bookingStatus === "APPROVED" || b.bookingStatus === "COMPLETED") && b.dryingProgress?.currentStage && (
                         <View style={{ backgroundColor: "#ECFDF5", paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, borderWidth: 1, borderColor: "#A7F3D0" }}>
                           <Text style={{ fontSize: 10, fontWeight: "700", color: "#065F46" }}>
                             ♨️ {b.dryingProgress.currentStage === "WAITING_COFFEE_RECEIPT"
@@ -1306,7 +1323,7 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
                           styles.tableStatusBadge,
                           {
                             backgroundColor:
-                              b.bookingStatus === "APPROVED"
+                              b.bookingStatus === "APPROVED" || b.bookingStatus === "COMPLETED"
                                 ? "#DCFCE7"
                                 : b.bookingStatus === "REJECTED"
                                   ? "#FEE2E2"
@@ -1319,7 +1336,7 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
                             styles.tableStatusBadgeText,
                             {
                               color:
-                                b.bookingStatus === "APPROVED"
+                                b.bookingStatus === "APPROVED" || b.bookingStatus === "COMPLETED"
                                   ? "#15803D"
                                   : b.bookingStatus === "REJECTED"
                                     ? "#B91C1C"
@@ -1327,7 +1344,7 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
                             },
                           ]}
                         >
-                          {b.bookingStatus}
+                          {b.bookingStatus === "COMPLETED" ? "SELESAI" : b.bookingStatus}
                         </Text>
                       </View>
                     </View>

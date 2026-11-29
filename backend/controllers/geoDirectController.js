@@ -1715,6 +1715,7 @@ exports.adminGetDashboardStats = async (req, res) => {
       paymentReviewCount,
       waitingApprovalCount,
       approvedCount,
+      completedCount,
       rejectedCount,
     ] = await Promise.all([
       GeoDirectEquipment.countDocuments(),
@@ -1723,6 +1724,7 @@ exports.adminGetDashboardStats = async (req, res) => {
       GeoDirectBooking.countDocuments({ bookingStatus: "PAYMENT_REVIEW" }),
       GeoDirectBooking.countDocuments({ bookingStatus: "WAITING_APPROVAL" }),
       GeoDirectBooking.countDocuments({ bookingStatus: "APPROVED" }),
+      GeoDirectBooking.countDocuments({ bookingStatus: "COMPLETED" }),
       GeoDirectBooking.countDocuments({ bookingStatus: "REJECTED" }),
     ]);
 
@@ -1752,6 +1754,7 @@ exports.adminGetDashboardStats = async (req, res) => {
       paymentReviewCount,
       waitingApprovalCount,
       approvedCount,
+      completedCount,
       rejectedCount,
       totalGmv: financialAggregation[0]?.totalGmv || 0,
       totalVerifiedDp: financialAggregation[0]?.totalVerifiedDp || 0,

@@ -298,6 +298,7 @@ export interface GeoDirectDashboardStats {
   paymentReviewCount: number;
   waitingApprovalCount: number;
   approvedCount: number;
+  completedCount?: number;
   rejectedCount: number;
   totalGmv: number;
   totalVerifiedDp: number;
