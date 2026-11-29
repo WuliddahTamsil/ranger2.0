@@ -26,6 +26,8 @@ import {
   FileText,
   Coins,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
   Flame,
   Calendar,
   X,
@@ -35,12 +37,16 @@ import {
   ThermometerSun,
   FileSpreadsheet,
   TrendingUp,
+  Trash2,
+  Sliders,
+  Layers,
 } from "lucide-react-native";
 import { Nav } from "../../../types";
 import {
   fetchMyBookings,
   fetchCustomerDpBalance,
   resubmitBooking,
+  cancelOrDeleteBooking,
   GeoDirectBooking,
   GeoDirectDpLedgerItem,
   DryingStage,
@@ -86,6 +92,43 @@ export const GeoDirectHistoryScreen: React.FC<GeoDirectHistoryScreenProps> = ({
   const [revLocation, setRevLocation] = useState("");
   const [revNotes, setRevNotes] = useState("");
   const [revSubmitting, setRevSubmitting] = useState(false);
+
+  // Expanded card tracking state
+  const [expandedBookingIds, setExpandedBookingIds] = useState<Record<string, boolean>>({});
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
+
+  const toggleExpand = (bookingId: string) => {
+    setExpandedBookingIds((prev) => ({
+      ...prev,
+      [bookingId]: !prev[bookingId],
+    }));
+  };
+
+  const handleCancelBooking = (bookingId: string, bookingCode: string) => {
+    Alert.alert(
+      "Batalkan Pengajuan Sewa?",
+      `Apakah Anda yakin ingin membatalkan & menghapus pengajuan ${bookingCode}? Jadwal dan kuota sewa akan dilepaskan kembali agar bisa digunakan pihak lain.`,
+      [
+        { text: "Kembali", style: "cancel" },
+        {
+          text: "Ya, Batalkan",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              setCancellingId(bookingId);
+              const res = await cancelOrDeleteBooking(bookingId);
+              Alert.alert("Berhasil Dibatalkan", res?.message || "Pengajuan sewa telah dibatalkan.");
+              loadData();
+            } catch (err: any) {
+              Alert.alert("Gagal Membatalkan", err?.message || "Terjadi kesalahan saat membatalkan pengajuan.");
+            } finally {
+              setCancellingId(null);
+            }
+          },
+        },
+      ]
+    );
+  };
 
   const loadData = useCallback(async () => {
     try {
@@ -259,12 +302,15 @@ export const GeoDirectHistoryScreen: React.FC<GeoDirectHistoryScreenProps> = ({
               const status = getStatusBadge(b);
               const isApproved = b.bookingStatus === "APPROVED";
               const isRejected = b.bookingStatus === "REJECTED";
+              const isUnpaid = b.paymentStatus === "UNPAID" || b.bookingStatus === "WAITING_PAYMENT";
+              const isExpanded = !!expandedBookingIds[b._id];
+              const isCancellingThis = cancellingId === b._id;
 
               return (
                 <View key={b._id} style={styles.bookingCard}>
                   {/* Card Header */}
                   <View style={styles.bookingCardHeader}>
-                    <View>
+                    <View style={{ flex: 1, marginRight: 8 }}>
                       <Text style={styles.bookingCodeText}>{b.bookingCode}</Text>
                       <Text style={styles.bookingDateText}>Diajukan: {formatDate(b.createdAt)}</Text>
                     </View>
@@ -277,18 +323,20 @@ export const GeoDirectHistoryScreen: React.FC<GeoDirectHistoryScreenProps> = ({
 
                   {/* Tool & Duration Info */}
                   <View style={styles.bookingInfoRow}>
-                    <Text style={styles.toolName}>{b.equipmentSnapshot.name} ({b.equipmentSnapshot.code})</Text>
+                    <Text style={styles.toolName} numberOfLines={1}>
+                      {b.equipmentSnapshot.name} ({b.equipmentSnapshot.code})
+                    </Text>
                     <Text style={styles.durationBadge}>{b.rentalSchedule.durationDays} Hari</Text>
                   </View>
 
                   <Text style={styles.scheduleText}>
-                    Jadwal: {formatDate(b.rentalSchedule.startDate)} - {formatDate(b.rentalSchedule.endDate)}
+                    📅 Jadwal: {formatDate(b.rentalSchedule.startDate)} - {formatDate(b.rentalSchedule.endDate)}
                   </Text>
                   <Text style={styles.purposeText} numberOfLines={1}>
-                    Tujuan: {b.usagePurpose}
+                    🎯 Tujuan: {b.usagePurpose}
                   </Text>
 
-                  {/* Financial Overview */}
+                  {/* Mini Financial Overview (Kompak & Bersih) */}
                   <View style={styles.finOverviewBox}>
                     <View style={styles.finCol}>
                       <Text style={styles.finLabel}>Total Sewa</Text>
@@ -318,166 +366,236 @@ export const GeoDirectHistoryScreen: React.FC<GeoDirectHistoryScreenProps> = ({
                         {b.paymentStatus === "VERIFIED"
                           ? "LUNAS DP"
                           : b.paymentStatus === "WAITING_VERIFICATION"
-                          ? "DIVERIFIKASI"
+                          ? "VERIFIKASI"
                           : "BELUM BAYAR"}
                       </Text>
                     </View>
                   </View>
 
-                  {/* Rejection Note Warning (If rejected) */}
-                  {isRejected && (
-                    <View style={styles.rejectionNotice}>
-                      <AlertCircle size={15} color="#DC2626" />
-                      <View style={{ flex: 1, marginLeft: 6 }}>
-                        <Text style={styles.rejectionNoticeTitle}>Catatan Revisi dari Admin PGE:</Text>
-                        <Text style={styles.rejectionNoticeText}>
-                          {b.approvalDetails?.rejectionReason || "Data permohonan memerlukan penyesuaian."}
-                        </Text>
-                      </View>
-                    </View>
-                  )}
-
-                  {/* Drying Progress Tracking Section (For Dryhouse / Any booking with progress) */}
-                  {(b.dryingProgress ||
-                    b.equipmentSnapshot?.code === "EQ-01" ||
-                    b.equipmentSnapshot?.name?.includes("Dryhouse")) && (
-                    <View style={styles.dryingProgressCard}>
-                      <View style={styles.dryingProgressHeader}>
-                        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                          <ThermometerSun size={15} color="#0D7A53" />
-                          <Text style={styles.dryingProgressTitle}>Pemantauan Proses Pengeringan</Text>
-                        </View>
-                        <View style={styles.dryingStageBadge}>
-                          <Text style={styles.dryingStageBadgeText}>
-                            {DRYING_STAGES_LIST.find((s) => s.key === b.dryingProgress?.currentStage)?.label ||
-                              "Menunggu Konfirmasi"}
-                          </Text>
-                        </View>
-                      </View>
-
-                      {/* 7-Stage Stepper Preview */}
-                      <ScrollView
-                        horizontal
-                        showsHorizontalScrollIndicator={false}
-                        contentContainerStyle={styles.stepperContainer}
-                      >
-                        {DRYING_STAGES_LIST.map((step, sIdx) => {
-                          const currentStageKey = b.dryingProgress?.currentStage || "WAITING_CONFIRMATION";
-                          const currentIdx = DRYING_STAGES_LIST.findIndex((s) => s.key === currentStageKey);
-                          const isDone = sIdx <= currentIdx;
-                          const isCurrent = sIdx === currentIdx;
-
-                          return (
-                            <View key={step.key} style={styles.stepItemWrapper}>
-                              <View
-                                style={[
-                                  styles.stepCircle,
-                                  isDone && styles.stepCircleDone,
-                                  isCurrent && styles.stepCircleCurrent,
-                                ]}
-                              >
-                                <Text style={[styles.stepCircleText, isDone && styles.stepCircleTextDone]}>
-                                  {step.num}
-                                </Text>
-                              </View>
-                              <Text
-                                style={[
-                                  styles.stepItemLabel,
-                                  isCurrent && styles.stepItemLabelCurrent,
-                                ]}
-                                numberOfLines={1}
-                              >
-                                {step.label}
-                              </Text>
-                            </View>
-                          );
-                        })}
-                      </ScrollView>
-
-                      {/* Measurements Snapshot */}
-                      <View style={styles.measurementsRow}>
-                        <View style={styles.measureItem}>
-                          <Text style={styles.measureLabel}>Berat Awal</Text>
-                          <Text style={styles.measureVal}>
-                            {b.dryingProgress?.initialWeightKg || b.productionNeeds?.rawMaterialKg || "-"} kg
-                          </Text>
-                        </View>
-                        <View style={styles.measureItem}>
-                          <Text style={styles.measureLabel}>Berat Akhir Green Bean</Text>
-                          <Text style={styles.measureVal}>
-                            {b.dryingProgress?.finalWeightKg !== undefined
-                              ? `${b.dryingProgress.finalWeightKg} kg`
-                              : "Dalam Proses"}
-                          </Text>
-                        </View>
-                        <View style={styles.measureItem}>
-                          <Text style={styles.measureLabel}>Kadar Air (%)</Text>
-                          <Text style={styles.measureVal}>
-                            {b.dryingProgress?.moistureContentPercent !== undefined
-                              ? `${b.dryingProgress.moistureContentPercent}%`
-                              : "Target 11%"}
-                          </Text>
-                        </View>
-                      </View>
-
-                      {/* Digital Processing Report CTA */}
-                      <TouchableOpacity
-                        style={styles.btnOpenReport}
-                        onPress={() => setSelectedReportBooking(b)}
-                        activeOpacity={0.8}
-                      >
-                        <FileSpreadsheet size={14} color="#0D7A53" />
-                        <Text style={styles.btnOpenReportText}>Laporan Pengolahan Digital</Text>
-                        <ChevronRight size={14} color="#0D7A53" />
-                      </TouchableOpacity>
-                    </View>
-                  )}
-
-                  {/* Action Buttons */}
+                  {/* Slim Action Bar */}
                   <View style={styles.cardActions}>
-                    {isApproved ? (
-                      <View style={{ flexDirection: "row", gap: 8, width: "100%" }}>
+                    <View style={styles.actionRowPrimary}>
+                      {/* Can cancel/delete only if UNPAID */}
+                      {isUnpaid && (
+                        <TouchableOpacity
+                          style={styles.btnActionCancel}
+                          onPress={() => handleCancelBooking(b._id, b.bookingCode)}
+                          activeOpacity={0.75}
+                          disabled={isCancellingThis}
+                        >
+                          {isCancellingThis ? (
+                            <ActivityIndicator size="small" color="#DC2626" />
+                          ) : (
+                            <>
+                              <Trash2 size={13} color="#DC2626" />
+                              <Text style={styles.btnActionCancelText}>Batal</Text>
+                            </>
+                          )}
+                        </TouchableOpacity>
+                      )}
+
+                      {/* Primary status-specific action */}
+                      {isApproved ? (
                         <TouchableOpacity
                           style={[styles.btnActionPdf, { flex: 1 }]}
                           onPress={() => setSelectedInvoiceBooking(b)}
                           activeOpacity={0.8}
                         >
-                          <FileText size={14} color="#FFFFFF" />
+                          <FileText size={13} color="#FFFFFF" />
                           <Text style={styles.btnActionPdfText}>Nota Sewa</Text>
                         </TouchableOpacity>
-
+                      ) : isRejected ? (
                         <TouchableOpacity
-                          style={[styles.btnActionReport, { flex: 1.2 }]}
-                          onPress={() => setSelectedReportBooking(b)}
+                          style={[styles.btnActionResubmit, { flex: 1 }]}
+                          onPress={() => openResubmitModal(b)}
                           activeOpacity={0.8}
                         >
-                          <FileSpreadsheet size={14} color="#0D7A53" />
-                          <Text style={styles.btnActionReportText}>Laporan Digital</Text>
+                          <Text style={styles.btnActionResubmitText}>Revisi</Text>
+                          <ChevronRight size={13} color="#FFFFFF" />
                         </TouchableOpacity>
-                      </View>
-                    ) : isRejected ? (
+                      ) : (
+                        <TouchableOpacity
+                          style={[styles.btnActionPayment, { flex: 1 }]}
+                          onPress={() => navigate("c_geo_direct_payment", { bookingId: b._id })}
+                          activeOpacity={0.8}
+                        >
+                          <CreditCard size={13} color="#0D7A53" />
+                          <Text style={styles.btnActionPaymentText}>
+                            {b.paymentStatus === "UNPAID" ? "Bayar Tagihan DP" : "Status Bayar"}
+                          </Text>
+                          <ChevronRight size={13} color="#0D7A53" />
+                        </TouchableOpacity>
+                      )}
+
+                      {/* Toggle Expand Detail & Tracking */}
                       <TouchableOpacity
-                        style={styles.btnActionResubmit}
-                        onPress={() => openResubmitModal(b)}
-                        activeOpacity={0.8}
+                        style={styles.btnToggleDetail}
+                        onPress={() => toggleExpand(b._id)}
+                        activeOpacity={0.75}
                       >
-                        <Text style={styles.btnActionResubmitText}>Perbaiki & Ajukan Ulang</Text>
-                        <ChevronRight size={15} color="#FFFFFF" />
-                      </TouchableOpacity>
-                    ) : (
-                      <TouchableOpacity
-                        style={styles.btnActionPayment}
-                        onPress={() => navigate("c_geo_direct_payment", { bookingId: b._id })}
-                        activeOpacity={0.8}
-                      >
-                        <CreditCard size={15} color="#0D7A53" />
-                        <Text style={styles.btnActionPaymentText}>
-                          {b.paymentStatus === "UNPAID" ? "Bayar Tagihan DP" : "Lihat Status Pembayaran"}
+                        <Text style={styles.btnToggleDetailText}>
+                          {isExpanded ? "Tutup" : "Detail"}
                         </Text>
-                        <ChevronRight size={15} color="#0D7A53" />
+                        {isExpanded ? (
+                          <ChevronUp size={14} color="#475569" />
+                        ) : (
+                          <ChevronDown size={14} color="#475569" />
+                        )}
                       </TouchableOpacity>
-                    )}
+                    </View>
                   </View>
+
+                  {/* EXPANDABLE SECTION: Parameter Produksi & Tracking Timeline */}
+                  {isExpanded && (
+                    <View style={styles.expandedDetailContainer}>
+                      {/* Rejection Notice if rejected */}
+                      {isRejected && (
+                        <View style={styles.rejectionNotice}>
+                          <AlertCircle size={15} color="#DC2626" />
+                          <View style={{ flex: 1, marginLeft: 6 }}>
+                            <Text style={styles.rejectionNoticeTitle}>Catatan Revisi dari Admin PGE:</Text>
+                            <Text style={styles.rejectionNoticeText}>
+                              {b.approvalDetails?.rejectionReason || "Data permohonan memerlukan penyesuaian."}
+                            </Text>
+                          </View>
+                        </View>
+                      )}
+
+                      {/* Box 1: Parameter Komoditas & Lokasi */}
+                      <View style={styles.detailSectionCard}>
+                        <View style={styles.detailSectionHeader}>
+                          <Sliders size={14} color="#0D7A53" />
+                          <Text style={styles.detailSectionTitle}>Parameter & Rincian Penggunaan</Text>
+                        </View>
+                        <View style={styles.detailMetaGrid}>
+                          <View style={styles.detailMetaItem}>
+                            <Text style={styles.detailMetaLabel}>Komoditas / Varietas</Text>
+                            <Text style={styles.detailMetaVal} numberOfLines={1}>
+                              {b.productionNeeds?.productType ||
+                                b.productionNeeds?.customParameters?.coffeeType ||
+                                "Kopi Arabika"}
+                            </Text>
+                          </View>
+                          <View style={styles.detailMetaItem}>
+                            <Text style={styles.detailMetaLabel}>Metode Pengeringan</Text>
+                            <Text style={styles.detailMetaVal} numberOfLines={1}>
+                              {b.dryingProgress?.dryingMethodName ||
+                                b.productionNeeds?.customParameters?.dryingMethod ||
+                                "Geothermal Wash"}
+                            </Text>
+                          </View>
+                          <View style={styles.detailMetaItem}>
+                            <Text style={styles.detailMetaLabel}>Berat Bahan Baku</Text>
+                            <Text style={styles.detailMetaVal}>
+                              {(b.productionNeeds?.rawMaterialKg || 100).toLocaleString("id-ID")} kg
+                            </Text>
+                          </View>
+                          <View style={styles.detailMetaItem}>
+                            <Text style={styles.detailMetaLabel}>Lokasi Fasilitas</Text>
+                            <Text style={styles.detailMetaVal} numberOfLines={1}>
+                              {b.usageLocation || "PGE Kamojang CoE"}
+                            </Text>
+                          </View>
+                        </View>
+                      </View>
+
+                      {/* Box 2: Pemantauan Proses Pengeringan (Tracking 7 Tahap) */}
+                      {(b.dryingProgress ||
+                        b.equipmentSnapshot?.code === "EQ-01" ||
+                        b.equipmentSnapshot?.name?.includes("Dryhouse")) && (
+                        <View style={styles.dryingProgressCard}>
+                          <View style={styles.dryingProgressHeader}>
+                            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                              <ThermometerSun size={15} color="#0D7A53" />
+                              <Text style={styles.dryingProgressTitle}>Pemantauan Proses Pengeringan</Text>
+                            </View>
+                            <View style={styles.dryingStageBadge}>
+                              <Text style={styles.dryingStageBadgeText}>
+                                {DRYING_STAGES_LIST.find((s) => s.key === b.dryingProgress?.currentStage)?.label ||
+                                  "Menunggu Konfirmasi"}
+                              </Text>
+                            </View>
+                          </View>
+
+                          {/* Stepper Horizontal ScrollView (Tidak Offside) */}
+                          <ScrollView
+                            horizontal
+                            showsHorizontalScrollIndicator={false}
+                            contentContainerStyle={styles.stepperContainer}
+                          >
+                            {DRYING_STAGES_LIST.map((step, sIdx) => {
+                              const currentStageKey = b.dryingProgress?.currentStage || "WAITING_CONFIRMATION";
+                              const currentIdx = DRYING_STAGES_LIST.findIndex((s) => s.key === currentStageKey);
+                              const isDone = sIdx <= currentIdx;
+                              const isCurrent = sIdx === currentIdx;
+
+                              return (
+                                <View key={step.key} style={styles.stepItemWrapper}>
+                                  <View
+                                    style={[
+                                      styles.stepCircle,
+                                      isDone && styles.stepCircleDone,
+                                      isCurrent && styles.stepCircleCurrent,
+                                    ]}
+                                  >
+                                    <Text style={[styles.stepCircleText, isDone && styles.stepCircleTextDone]}>
+                                      {step.num}
+                                    </Text>
+                                  </View>
+                                  <Text
+                                    style={[
+                                      styles.stepItemLabel,
+                                      isCurrent && styles.stepItemLabelCurrent,
+                                    ]}
+                                    numberOfLines={2}
+                                  >
+                                    {step.label}
+                                  </Text>
+                                </View>
+                              );
+                            })}
+                          </ScrollView>
+
+                          {/* Measurements Snapshot */}
+                          <View style={styles.measurementsRow}>
+                            <View style={styles.measureItem}>
+                              <Text style={styles.measureLabel}>Berat Awal</Text>
+                              <Text style={styles.measureVal}>
+                                {b.dryingProgress?.initialWeightKg || b.productionNeeds?.rawMaterialKg || 100} kg
+                              </Text>
+                            </View>
+                            <View style={styles.measureItem}>
+                              <Text style={styles.measureLabel}>Berat Akhir Green Bean</Text>
+                              <Text style={styles.measureVal}>
+                                {b.dryingProgress?.finalWeightKg != null
+                                  ? `${b.dryingProgress.finalWeightKg} kg`
+                                  : "Dalam Proses"}
+                              </Text>
+                            </View>
+                            <View style={styles.measureItem}>
+                              <Text style={styles.measureLabel}>Kadar Air (%)</Text>
+                              <Text style={styles.measureVal}>
+                                {b.dryingProgress?.moistureContentPercent != null
+                                  ? `${b.dryingProgress.moistureContentPercent}%`
+                                  : "Target 11%"}
+                              </Text>
+                            </View>
+                          </View>
+
+                          {/* Digital Processing Report CTA */}
+                          <TouchableOpacity
+                            style={styles.btnOpenReport}
+                            onPress={() => setSelectedReportBooking(b)}
+                            activeOpacity={0.8}
+                          >
+                            <FileSpreadsheet size={14} color="#0D7A53" />
+                            <Text style={styles.btnOpenReportText}>Laporan Pengolahan Digital</Text>
+                            <ChevronRight size={14} color="#0D7A53" />
+                          </TouchableOpacity>
+                        </View>
+                      )}
+                    </View>
+                  )}
                 </View>
               );
             })}
@@ -804,7 +922,96 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   cardActions: {
+    marginTop: 10,
+  },
+  actionRowPrimary: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    width: "100%",
+  },
+  btnActionCancel: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    backgroundColor: "#FEF2F2",
+    borderWidth: 1,
+    borderColor: "#FECACA",
+    paddingHorizontal: 10,
+    paddingVertical: 9,
+    borderRadius: 8,
+  },
+  btnActionCancelText: {
+    fontSize: 11.5,
+    fontWeight: "700",
+    color: "#DC2626",
+  },
+  btnToggleDetail: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    backgroundColor: "#F8FAFC",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    paddingHorizontal: 10,
+    paddingVertical: 9,
+    borderRadius: 8,
+  },
+  btnToggleDetailText: {
+    fontSize: 11.5,
+    fontWeight: "700",
+    color: "#475569",
+  },
+  expandedDetailContainer: {
     marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: "#F1F5F9",
+    gap: 10,
+  },
+  detailSectionCard: {
+    backgroundColor: "#F8FAFC",
+    borderRadius: 10,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  detailSectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginBottom: 8,
+  },
+  detailSectionTitle: {
+    fontSize: 11.5,
+    fontWeight: "700",
+    color: "#1E293B",
+  },
+  detailMetaGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+  },
+  detailMetaItem: {
+    flexBasis: "48%",
+    flexGrow: 1,
+    backgroundColor: "#FFFFFF",
+    padding: 8,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  detailMetaLabel: {
+    fontSize: 9.5,
+    color: "#64748B",
+    marginBottom: 2,
+  },
+  detailMetaVal: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: "#0F172A",
   },
   btnActionPdf: {
     flexDirection: "row",
@@ -812,7 +1019,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 6,
     backgroundColor: "#0D7A53",
-    paddingVertical: 10,
+    paddingVertical: 9,
     borderRadius: 8,
   },
   btnActionPdfText: {
@@ -826,7 +1033,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 6,
     backgroundColor: "#DC2626",
-    paddingVertical: 10,
+    paddingVertical: 9,
     borderRadius: 8,
   },
   btnActionResubmitText: {
@@ -840,7 +1047,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 6,
     backgroundColor: "#EAF8F0",
-    paddingVertical: 10,
+    paddingVertical: 9,
     borderRadius: 8,
   },
   btnActionPaymentText: {
@@ -923,12 +1130,11 @@ const styles = StyleSheet.create({
     backgroundColor: "#94A3B8",
   },
   dryingProgressCard: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: "#FFFFFF",
     borderRadius: 12,
     padding: 12,
     borderWidth: 1,
     borderColor: "#E2E8F0",
-    marginBottom: 12,
   },
   dryingProgressHeader: {
     flexDirection: "row",
@@ -937,7 +1143,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   dryingProgressTitle: {
-    fontSize: 12.5,
+    fontSize: 12,
     fontWeight: "700",
     color: "#0F172A",
   },
@@ -950,24 +1156,25 @@ const styles = StyleSheet.create({
     borderColor: "#A7F3D0",
   },
   dryingStageBadgeText: {
-    fontSize: 10,
+    fontSize: 9.5,
     fontWeight: "700",
     color: "#0D7A53",
   },
   stepperContainer: {
     flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 6,
-    gap: 12,
+    alignItems: "flex-start",
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+    gap: 8,
   },
   stepItemWrapper: {
     alignItems: "center",
-    width: 72,
+    width: 74,
   },
   stepCircle: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
     backgroundColor: "#E2E8F0",
     alignItems: "center",
     justifyContent: "center",
@@ -990,9 +1197,10 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
   },
   stepItemLabel: {
-    fontSize: 9.5,
+    fontSize: 9,
     color: "#64748B",
     textAlign: "center",
+    lineHeight: 12,
   },
   stepItemLabelCurrent: {
     color: "#B45309",
@@ -1003,27 +1211,27 @@ const styles = StyleSheet.create({
   },
   measurementsRow: {
     flexDirection: "row",
-    gap: 8,
+    gap: 6,
     marginTop: 10,
     marginBottom: 10,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: "#E2E8F0",
+    borderTopColor: "#F1F5F9",
   },
   measureItem: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
-    padding: 8,
+    backgroundColor: "#F8FAFC",
+    padding: 7,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: "#E2E8F0",
   },
   measureLabel: {
-    fontSize: 10,
+    fontSize: 9.5,
     color: "#64748B",
   },
   measureVal: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "700",
     color: "#0F172A",
     marginTop: 2,

@@ -97,6 +97,7 @@ export interface GeoDirectDryingProgress {
   currentStage: DryingStage;
   coffeeType?: string;
   dryingMethod?: string;
+  dryingMethodName?: string;
   initialWeightKg?: number;
   finalWeightKg?: number;
   moistureContentPercent?: number;
@@ -535,6 +536,12 @@ export async function fetchCustomerDpBalance(): Promise<{
   history: GeoDirectDpLedgerItem[];
 }> {
   return await apiRequest<{ balance: number; history: GeoDirectDpLedgerItem[] }>("/geo-direct/dp-balance");
+}
+
+export async function cancelOrDeleteBooking(bookingId: string): Promise<{ success: boolean; message: string }> {
+  return await apiRequest<{ success: boolean; message: string }>(`/geo-direct/bookings/${bookingId}`, {
+    method: "DELETE",
+  });
 }
 
 // ==========================================

@@ -1380,6 +1380,77 @@ exports.getBookingDetail = async (req, res) => {
   }
 };
 
+exports.cancelOrDeleteBooking = async (req, res) => {
+  try {
+    const customerId = req.authUser?._id;
+    const { id } = req.params;
+
+    let booking = null;
+    if (mongoose.Types.ObjectId.isValid(id)) {
+      booking = await GeoDirectBooking.findById(id);
+    } else {
+      booking = await GeoDirectBooking.findOne({ bookingCode: id });
+    }
+
+    if (!booking) {
+      return res.status(404).json({
+        success: false,
+        message: "Data pengajuan sewa tidak ditemukan.",
+      });
+    }
+
+    const isAdmin = ["admin", "superadmin", "super_admin"].includes(
+      String(req.authUser?.role || "").toLowerCase()
+    );
+
+    if (String(booking.customer) !== String(customerId) && !isAdmin) {
+      return res.status(403).json({
+        success: false,
+        message: "Akses ditolak. Anda tidak berhak membatalkan pengajuan ini.",
+      });
+    }
+
+    // Only allow cancelling/deleting if payment has not been verified/approved
+    if (booking.paymentStatus === "VERIFIED" || booking.bookingStatus === "APPROVED") {
+      return res.status(400).json({
+        success: false,
+        message: "Pengajuan sewa yang sudah diverifikasi atau disetujui tidak dapat dihapus langsung. Silakan hubungi Admin PGE Kamojang.",
+      });
+    }
+
+    const bookingCode = booking.bookingCode;
+    await GeoDirectBooking.findByIdAndDelete(booking._id);
+
+    try {
+      await GeoDirectAuditLog.create({
+        action: "CUSTOMER_CANCELLED_BOOKING",
+        bookingId: booking._id,
+        bookingCode: bookingCode,
+        actor: customerId,
+        actorRole: isAdmin ? "admin" : "customer",
+        previousState: {
+          bookingStatus: booking.bookingStatus,
+          paymentStatus: booking.paymentStatus,
+        },
+        newState: {
+          bookingStatus: "DELETED",
+        },
+        notes: `Pengajuan sewa ${bookingCode} dibatalkan & dihapus oleh ${isAdmin ? "Admin" : "Customer"}. Kuota jadwal telah dilepaskan kembali.`,
+      });
+    } catch {}
+
+    return res.status(200).json({
+      success: true,
+      message: `Pengajuan sewa ${bookingCode} berhasil dibatalkan dan dihapus. Kuota jadwal telah dilepaskan kembali.`,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: "Gagal membatalkan pengajuan sewa: " + error.message,
+    });
+  }
+};
+
 exports.uploadPaymentProof = async (req, res) => {
   try {
     const { id } = req.params;

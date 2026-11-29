@@ -26,6 +26,8 @@ router.get("/bookings/:id", optionalAuth, geoDirectController.getBookingDetail);
 router.get("/bookings/:id/report", optionalAuth, geoDirectController.getDigitalProcessingReport);
 router.post("/bookings/:id/payment-proof", requireAuth, geoDirectController.uploadPaymentProof);
 router.post("/bookings/:id/resubmit", requireAuth, geoDirectController.resubmitBooking);
+router.delete("/bookings/:id", requireAuth, geoDirectController.cancelOrDeleteBooking);
+router.post("/bookings/:id/cancel", requireAuth, geoDirectController.cancelOrDeleteBooking);
 router.get("/dp-balance", requireAuth, geoDirectController.getCustomerDpBalanceInfo);
 
 // ==========================================
