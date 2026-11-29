@@ -57,9 +57,9 @@ import { GeoDirectProcessingReportModal } from "./GeoDirectProcessingReportModal
 
 const DRYING_STAGES_LIST: Array<{ key: DryingStage; num: number; label: string }> = [
   { key: "WAITING_CONFIRMATION", num: 1, label: "Menunggu Konfirmasi" },
-  { key: "CONFIRMED", num: 2, label: "Dikonfirmasi" },
-  { key: "WAITING_COFFEE_RECEIPT", num: 3, label: "Terima Kopi" },
-  { key: "DRYING_IN_PROGRESS", num: 4, label: "Pengeringan" },
+  { key: "CONFIRMED", num: 2, label: "Pesanan Dikonfirmasi" },
+  { key: "WAITING_COFFEE_RECEIPT", num: 3, label: "Penerimaan Kopi" },
+  { key: "DRYING_IN_PROGRESS", num: 4, label: "Proses Kering" },
   { key: "DRYING_COMPLETED", num: 5, label: "Selesai Kering" },
   { key: "READY_FOR_PICKUP", num: 6, label: "Siap Diambil" },
   { key: "COMPLETED", num: 7, label: "Selesai" },
@@ -505,9 +505,11 @@ export const GeoDirectHistoryScreen: React.FC<GeoDirectHistoryScreenProps> = ({
                         b.equipmentSnapshot?.name?.includes("Dryhouse")) && (
                         <View style={styles.dryingProgressCard}>
                           <View style={styles.dryingProgressHeader}>
-                            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                            <View style={styles.dryingHeaderTitleBox}>
                               <ThermometerSun size={15} color="#0D7A53" />
-                              <Text style={styles.dryingProgressTitle}>Pemantauan Proses Pengeringan</Text>
+                              <Text style={styles.dryingProgressTitle} numberOfLines={1}>
+                                Pemantauan Pengeringan
+                              </Text>
                             </View>
                             <View style={styles.dryingStageBadge}>
                               <Text style={styles.dryingStageBadgeText}>
@@ -1140,7 +1142,16 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    flexWrap: "wrap",
+    gap: 8,
     marginBottom: 10,
+  },
+  dryingHeaderTitleBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    flexShrink: 1,
+    minWidth: 0,
   },
   dryingProgressTitle: {
     fontSize: 12,
@@ -1150,10 +1161,12 @@ const styles = StyleSheet.create({
   dryingStageBadge: {
     backgroundColor: "#ECFDF5",
     paddingHorizontal: 8,
-    paddingVertical: 2,
+    paddingVertical: 3,
     borderRadius: 6,
     borderWidth: 1,
     borderColor: "#A7F3D0",
+    alignSelf: "flex-start",
+    flexShrink: 0,
   },
   dryingStageBadgeText: {
     fontSize: 9.5,
@@ -1164,12 +1177,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     paddingVertical: 8,
-    paddingHorizontal: 4,
-    gap: 8,
+    paddingHorizontal: 6,
+    paddingRight: 18,
+    gap: 10,
   },
   stepItemWrapper: {
     alignItems: "center",
-    width: 74,
+    width: 80,
   },
   stepCircle: {
     width: 22,
