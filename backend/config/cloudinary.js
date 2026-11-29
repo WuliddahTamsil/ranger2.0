@@ -38,7 +38,15 @@ if (!fs.existsSync(UPLOADS_DIR)) {
  * @returns {Promise<{fileId: string, name: string, viewUrl: string, webViewLink: string, downloadUrl: string, storage: string}>}
  */
 const uploadToCloudinary = async (fileBuffer, originalName, mimeType, hostUrl = "http://localhost:5000") => {
-  const cleanBaseName = (originalName || "file").replace(/[^a-zA-Z0-9._-]/g, "_");
+  let cleanBaseName = (originalName || "file").replace(/[^a-zA-Z0-9._-]/g, "_");
+  let ext = path.extname(cleanBaseName).toLowerCase();
+  if (!ext || ext.length <= 1) {
+    if (mimeType.includes("png")) ext = ".png";
+    else if (mimeType.includes("webp")) ext = ".webp";
+    else if (mimeType.includes("pdf")) ext = ".pdf";
+    else ext = ".jpg";
+    cleanBaseName += ext;
+  }
   const fileName = `ranger_${Date.now()}_${cleanBaseName}`;
 
   if (!isCloudinaryConfigured) {

@@ -20,6 +20,7 @@ import {
   Modal,
   Switch,
   Platform,
+  Linking,
 } from "react-native";
 import {
   Flame,
@@ -54,7 +55,7 @@ import {
   Star,
 } from "lucide-react-native";
 import * as ImagePicker from "expo-image-picker";
-import { uploadFileToBackend } from "../services/api";
+import { uploadFileToBackend, API_BASE_URL } from "../services/api";
 import {
   resolveGeoDirectPhotoSource,
   DRYHOUSE_PHOTOS,
@@ -148,6 +149,30 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
   // Modals
   const [selectedBookingForDetail, setSelectedBookingForDetail] = useState<GeoDirectBooking | null>(null);
   const [selectedBookingForInvoice, setSelectedBookingForInvoice] = useState<GeoDirectBooking | null>(null);
+  const [previewProofModalUrl, setPreviewProofModalUrl] = useState<string | null>(null);
+
+  // Helper to reliably resolve payment proof image URL across devices & platforms
+  const resolvePaymentProofUrl = (rawUrl?: string): string => {
+    if (!rawUrl) return "";
+    let url = rawUrl.trim();
+    if (url.startsWith("data:")) return url;
+
+    const apiHost = (API_BASE_URL || "").replace(/\/api\/?$/, "");
+
+    if (url.includes("localhost:5000") || url.includes("127.0.0.1:5000")) {
+      if (Platform.OS === "android") {
+        url = url.replace(/localhost|127\.0\.0\.1/, "10.0.2.2");
+      } else if (apiHost && !apiHost.includes("localhost") && !apiHost.includes("127.0.0.1")) {
+        url = url.replace(/http:\/\/(localhost|127\.0\.0\.1):5000/, apiHost);
+      }
+    }
+
+    if (url.startsWith("/")) {
+      url = `${apiHost || "http://localhost:5000"}${url}`;
+    }
+
+    return url;
+  };
 
   // Equipment Form Modal
   const [isEquipModalOpen, setIsEquipModalOpen] = useState(false);
@@ -1947,14 +1972,47 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
                 {/* Proof Preview */}
                 {selectedBookingForDetail.paymentProof?.fileUrl ? (
                   <View style={styles.detailProofBox}>
-                    <Text style={styles.detailProofTitle}>Bukti Transfer Pembayaran Customer:</Text>
-                    <Image
-                      source={{ uri: selectedBookingForDetail.paymentProof.fileUrl }}
-                      style={styles.detailProofImg}
-                      resizeMode="contain"
-                    />
+                    <View style={styles.detailProofHeaderRow}>
+                      <Text style={styles.detailProofTitle}>Bukti Transfer Pembayaran Customer:</Text>
+                      <TouchableOpacity
+                        style={styles.btnOpenProofLink}
+                        onPress={() => {
+                          const targetUrl = resolvePaymentProofUrl(selectedBookingForDetail.paymentProof?.fileUrl);
+                          if (targetUrl) {
+                            Linking.openURL(targetUrl).catch(() => {
+                              Alert.alert("Perhatian", "Tidak dapat membuka berkas bukti pembayaran di browser.");
+                            });
+                          }
+                        }}
+                        activeOpacity={0.75}
+                      >
+                        <ExternalLink size={12} color="#0D7A53" />
+                        <Text style={styles.btnOpenProofLinkText}>Buka Asli</Text>
+                      </TouchableOpacity>
+                    </View>
+
+                    <TouchableOpacity
+                      activeOpacity={0.9}
+                      onPress={() => {
+                        const targetUrl = resolvePaymentProofUrl(selectedBookingForDetail.paymentProof?.fileUrl);
+                        if (targetUrl) setPreviewProofModalUrl(targetUrl);
+                      }}
+                      style={styles.detailProofImgWrapper}
+                    >
+                      <Image
+                        source={{ uri: resolvePaymentProofUrl(selectedBookingForDetail.paymentProof.fileUrl) }}
+                        style={styles.detailProofImg}
+                        resizeMode="contain"
+                      />
+                      <View style={styles.proofTapHintOverlay}>
+                        <Eye size={12} color="#FFFFFF" />
+                        <Text style={styles.proofTapHintText}>Ketuk untuk perbesar</Text>
+                      </View>
+                    </TouchableOpacity>
+
                     <Text style={styles.detailProofDate}>
                       Diupload: {formatDate(selectedBookingForDetail.paymentProof.uploadedAt)}
+                      {selectedBookingForDetail.paymentProof.transferToBank ? ` • ${selectedBookingForDetail.paymentProof.transferToBank}` : ""}
                     </Text>
                   </View>
                 ) : (
@@ -2117,6 +2175,58 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
                 <Text style={[styles.modalActionText, { color: "#DC2626" }]}>Tolak / Minta Revisi</Text>
               </TouchableOpacity>
             </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Proof Fullscreen Lightbox Modal */}
+      <Modal
+        visible={Boolean(previewProofModalUrl)}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setPreviewProofModalUrl(null)}
+      >
+        <View style={styles.proofLightboxOverlay}>
+          <View style={styles.proofLightboxContainer}>
+            <View style={styles.proofLightboxHeader}>
+              <Text style={styles.proofLightboxTitle}>Bukti Transfer Pembayaran</Text>
+              <View style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>
+                <TouchableOpacity
+                  style={styles.btnLightboxOpenUrl}
+                  onPress={() => {
+                    if (previewProofModalUrl) {
+                      Linking.openURL(previewProofModalUrl).catch(() => {
+                        Alert.alert("Perhatian", "Tidak dapat membuka berkas bukti pembayaran di browser.");
+                      });
+                    }
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <ExternalLink size={13} color="#0D7A53" />
+                  <Text style={styles.btnLightboxOpenUrlText}>Buka Asli</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => setPreviewProofModalUrl(null)}
+                  style={styles.btnCloseLightbox}
+                  activeOpacity={0.8}
+                >
+                  <X size={18} color="#0F172A" />
+                </TouchableOpacity>
+              </View>
+            </View>
+            {previewProofModalUrl && (
+              <ScrollView
+                maximumZoomScale={4}
+                minimumZoomScale={1}
+                contentContainerStyle={styles.proofLightboxScrollContent}
+              >
+                <Image
+                  source={{ uri: previewProofModalUrl }}
+                  style={styles.proofLightboxImage}
+                  resizeMode="contain"
+                />
+              </ScrollView>
+            )}
           </View>
         </View>
       </Modal>
@@ -2991,22 +3101,130 @@ const styles = StyleSheet.create({
     padding: 10,
     marginBottom: 12,
   },
+  detailProofHeaderRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 6,
+  },
   detailProofTitle: {
     fontSize: 11,
     fontWeight: "700",
     color: "#334155",
-    marginBottom: 6,
+  },
+  btnOpenProofLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    backgroundColor: "#E6F4EA",
+  },
+  btnOpenProofLinkText: {
+    fontSize: 10.5,
+    fontWeight: "700",
+    color: "#0D7A53",
+  },
+  detailProofImgWrapper: {
+    position: "relative",
+    borderRadius: 8,
+    overflow: "hidden",
+    backgroundColor: "#F8FAFC",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
   },
   detailProofImg: {
     width: "100%",
-    height: 180,
+    height: 220,
+    borderRadius: 8,
+    backgroundColor: "#F8FAFC",
+  },
+  proofTapHintOverlay: {
+    position: "absolute",
+    bottom: 6,
+    right: 6,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "rgba(15, 23, 42, 0.75)",
+    paddingHorizontal: 7,
+    paddingVertical: 3,
     borderRadius: 6,
-    backgroundColor: "#E2E8F0",
+  },
+  proofTapHintText: {
+    fontSize: 9.5,
+    color: "#FFFFFF",
+    fontWeight: "600",
   },
   detailProofDate: {
     fontSize: 10,
     color: "#94A3B8",
-    marginTop: 4,
+    marginTop: 6,
+  },
+  proofLightboxOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.88)",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 16,
+  },
+  proofLightboxContainer: {
+    width: "100%",
+    maxWidth: 680,
+    maxHeight: "92%",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    overflow: "hidden",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35,
+    shadowRadius: 12,
+    elevation: 10,
+  },
+  proofLightboxHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "#E2E8F0",
+    backgroundColor: "#F8FAFC",
+  },
+  proofLightboxTitle: {
+    fontSize: 14,
+    fontWeight: "800",
+    color: "#0F172A",
+  },
+  btnLightboxOpenUrl: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 6,
+    backgroundColor: "#E6F4EA",
+  },
+  btnLightboxOpenUrlText: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: "#0D7A53",
+  },
+  btnCloseLightbox: {
+    padding: 4,
+  },
+  proofLightboxScrollContent: {
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 12,
+    minHeight: 380,
+  },
+  proofLightboxImage: {
+    width: "100%",
+    height: 480,
+    maxWidth: 620,
+    borderRadius: 8,
   },
   detailNoProofBox: {
     flexDirection: "row",
