@@ -497,6 +497,7 @@ export async function resubmitBooking(
 }
 
 export interface FetchDryhouseAvailabilityParams {
+  equipmentId?: string;
   date?: string;
   startDate?: string;
   endDate?: string;
@@ -512,6 +513,7 @@ export async function fetchDryhouseAvailability(
     query = `?date=${encodeURIComponent(params)}`;
   } else if (params && typeof params === "object") {
     const qParts: string[] = [];
+    if (params.equipmentId) qParts.push(`equipmentId=${encodeURIComponent(params.equipmentId)}`);
     if (params.date) qParts.push(`date=${encodeURIComponent(params.date)}`);
     if (params.startDate) qParts.push(`startDate=${encodeURIComponent(params.startDate)}`);
     if (params.endDate) qParts.push(`endDate=${encodeURIComponent(params.endDate)}`);
