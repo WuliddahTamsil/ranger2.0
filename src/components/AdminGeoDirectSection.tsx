@@ -1087,58 +1087,101 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
           <View style={styles.tableCard}>
             {equipments.map((eq) => (
               <View key={eq._id} style={styles.equipRow}>
-                <View style={styles.equipInfoCol}>
-                  {eq.facilityType === "DRYHOUSE" || eq.code === "EQ-01" ? (
-                    <View style={styles.equipThumbBox}>
+                {/* Top Section: Thumb + Titles + Action Buttons */}
+                <View style={styles.equipTopRow}>
+                  {/* Consistent Thumbnail Box */}
+                  <View style={styles.equipThumbBox}>
+                    {eq.imageUrl || eq.facilityType === "DRYHOUSE" || eq.code === "EQ-01" ? (
                       <Image
-                        source={require("../../assets/geo_direct/dryhouse_main.jpg")}
+                        source={resolveGeoDirectPhotoSource(
+                          eq.imageUrl || (eq.facilityType === "DRYHOUSE" || eq.code === "EQ-01" ? "/uploads/geo_direct/dryhouse_main.jpg" : undefined)
+                        )}
                         style={styles.equipThumbImg}
                         resizeMode="cover"
                       />
-                      <View style={styles.equipCodeBadgeOverlay}>
-                        <Text style={styles.equipCodeBadgeOverlayText}>{eq.code}</Text>
+                    ) : (
+                      <View style={styles.equipThumbFallback}>
+                        <Flame size={20} color="#0D7A53" />
+                      </View>
+                    )}
+                    <View style={styles.equipCodeBadgeOverlay}>
+                      <Text style={styles.equipCodeBadgeOverlayText}>{eq.code}</Text>
+                    </View>
+                  </View>
+
+                  {/* Title, Status, Subtitle */}
+                  <View style={styles.equipInfoCol}>
+                    <View style={styles.equipTitleRow}>
+                      <Text style={styles.equipName} numberOfLines={1}>{eq.name}</Text>
+                      <View
+                        style={[
+                          styles.equipStatusBadge,
+                          { backgroundColor: eq.isAvailable ? "#DCFCE7" : "#FEE2E2" },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.equipStatusBadgeText,
+                            { color: eq.isAvailable ? "#15803D" : "#DC2626" },
+                          ]}
+                        >
+                          {eq.isAvailable ? "Tersedia" : "Digunakan"}
+                        </Text>
                       </View>
                     </View>
-                  ) : (
-                    <View style={styles.equipCodeBadge}>
-                      <Text style={styles.equipCodeBadgeText}>{eq.code}</Text>
-                    </View>
-                  )}
-                  <View style={{ flex: 1, marginLeft: 10 }}>
-                    <Text style={styles.equipName}>{eq.name}</Text>
                     <Text style={styles.equipSub} numberOfLines={1}>
-                      {eq.description}
+                      {eq.description || "Fasilitas pemanfaatan panas bumi PGE Kamojang"}
                     </Text>
-                    <View style={styles.equipMetaRow}>
-                      <Text style={styles.equipMetaPrice}>
-                        {eq.basePrice > 0 ? `${rp(eq.basePrice)}/${eq.pricingUnit}` : "Harga: Menunggu PGE"}
-                      </Text>
-                      <Text style={styles.equipMetaDp}>DP: {eq.dpPercentage}%</Text>
-                      <Text style={styles.equipMetaUnits}>
-                        {eq.totalUnits || 4} Unit • Max {(eq.maxBatchCapacityKg || 6000).toLocaleString("id-ID")} kg
-                      </Text>
-                      <Text style={[styles.equipMetaStatus, { color: eq.isAvailable ? "#16A34A" : "#DC2626" }]}>
-                        {eq.isAvailable ? "Tersedia" : "Digunakan"}
-                      </Text>
-                    </View>
+                  </View>
+
+                  {/* Action Buttons: Edit & Delete */}
+                  <View style={styles.equipActions}>
+                    <TouchableOpacity
+                      style={styles.actionIconBtn}
+                      onPress={() => openEquipmentModal(eq)}
+                      activeOpacity={0.75}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Edit ${eq.name}`}
+                    >
+                      <Edit2 size={14} color="#0D7A53" />
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[styles.actionIconBtn, { backgroundColor: "#FEE2E2", borderColor: "#FECACA" }]}
+                      onPress={() => handleDeleteEquipment(eq._id, eq.name)}
+                      activeOpacity={0.75}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Hapus ${eq.name}`}
+                    >
+                      <Trash2 size={14} color="#DC2626" />
+                    </TouchableOpacity>
                   </View>
                 </View>
 
-                <View style={styles.equipActions}>
-                  <TouchableOpacity
-                    style={styles.actionIconBtn}
-                    onPress={() => openEquipmentModal(eq)}
-                    activeOpacity={0.75}
-                  >
-                    <Edit2 size={15} color="#0D7A53" />
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.actionIconBtn, { backgroundColor: "#FEE2E2" }]}
-                    onPress={() => handleDeleteEquipment(eq._id, eq.name)}
-                    activeOpacity={0.75}
-                  >
-                    <Trash2 size={15} color="#DC2626" />
-                  </TouchableOpacity>
+                {/* Subtle Divider between Top info and Bottom meta pills */}
+                <View style={styles.equipDivider} />
+
+                {/* Bottom Section: Clean horizontal meta pills */}
+                <View style={styles.equipMetaRow}>
+                  <View style={styles.metaPricePill}>
+                    <Text style={styles.metaPriceLabel}>Tarif:</Text>
+                    <Text style={styles.metaPriceVal}>
+                      {eq.basePrice > 0 ? `${rp(eq.basePrice)}/${eq.pricingUnit}` : "Menunggu PGE"}
+                    </Text>
+                  </View>
+
+                  <View style={styles.metaDpPill}>
+                    <Text style={styles.metaDpText}>DP: {eq.dpPercentage}%</Text>
+                  </View>
+
+                  <View style={styles.metaUnitPill}>
+                    <Text style={styles.metaUnitText}>{eq.totalUnits || 4} Unit Fasilitas</Text>
+                  </View>
+
+                  <View style={styles.metaCapPill}>
+                    <Text style={styles.metaCapText}>
+                      Max {(eq.maxBatchCapacityKg || 6000).toLocaleString("id-ID")} kg/batch
+                    </Text>
+                  </View>
                 </View>
               </View>
             ))}
@@ -2360,103 +2403,163 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   equipRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
     padding: 14,
     borderBottomWidth: 1,
     borderBottomColor: "#F1F5F9",
   },
-  equipInfoCol: {
-    flex: 1,
+  equipTopRow: {
     flexDirection: "row",
-    alignItems: "flex-start",
-  },
-  equipCodeBadge: {
-    backgroundColor: "#F1F5F9",
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    borderRadius: 4,
-    marginTop: 2,
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   equipThumbBox: {
-    width: 48,
-    height: 48,
-    borderRadius: 8,
+    width: 50,
+    height: 50,
+    borderRadius: 10,
     overflow: "hidden",
     position: "relative",
     borderWidth: 1,
     borderColor: "#E2E8F0",
+    backgroundColor: "#F1F5F9",
   },
   equipThumbImg: {
     width: "100%",
     height: "100%",
+  },
+  equipThumbFallback: {
+    width: "100%",
+    height: "100%",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#F0FDF4",
   },
   equipCodeBadgeOverlay: {
     position: "absolute",
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: "rgba(15, 23, 42, 0.75)",
+    backgroundColor: "rgba(15, 23, 42, 0.8)",
     paddingVertical: 1,
     alignItems: "center",
   },
   equipCodeBadgeOverlayText: {
-    fontSize: 9,
+    fontSize: 8.5,
     fontWeight: "800",
     color: "#FFFFFF",
   },
-  equipCodeBadgeText: {
-    fontSize: 10,
-    fontWeight: "800",
-    color: "#334155",
+  equipInfoCol: {
+    flex: 1,
+    minWidth: 0,
+    marginHorizontal: 10,
+  },
+  equipTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    flexWrap: "wrap",
   },
   equipName: {
     fontSize: 14,
-    fontWeight: "700",
+    fontWeight: "800",
     color: "#0F172A",
+  },
+  equipStatusBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  equipStatusBadgeText: {
+    fontSize: 9.5,
+    fontWeight: "700",
   },
   equipSub: {
     fontSize: 11,
     color: "#64748B",
     marginTop: 2,
   },
-  equipMetaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    marginTop: 4,
-  },
-  equipMetaPrice: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: "#0D7A53",
-  },
-  equipMetaDp: {
-    fontSize: 10,
-    color: "#64748B",
-  },
-  equipMetaUnits: {
-    fontSize: 10,
-    fontWeight: "600",
-    color: "#0369A1",
-    backgroundColor: "#E0F2FE",
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderRadius: 4,
-  },
-  equipMetaStatus: {
-    fontSize: 10,
-    fontWeight: "700",
-  },
   equipActions: {
     flexDirection: "row",
     gap: 6,
+    alignItems: "center",
+    flexShrink: 0,
   },
   actionIconBtn: {
     padding: 7,
-    borderRadius: 6,
+    borderRadius: 8,
     backgroundColor: "#EAF8F0",
+    borderWidth: 1,
+    borderColor: "#A7F3D0",
+  },
+  equipDivider: {
+    height: 1,
+    backgroundColor: "#F1F5F9",
+    marginVertical: 10,
+  },
+  equipMetaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 6,
+  },
+  metaPricePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "#ECFDF5",
+    borderWidth: 1,
+    borderColor: "#A7F3D0",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  metaPriceLabel: {
+    fontSize: 10,
+    color: "#065F46",
+    fontWeight: "600",
+  },
+  metaPriceVal: {
+    fontSize: 10.5,
+    fontWeight: "800",
+    color: "#047857",
+  },
+  metaDpPill: {
+    backgroundColor: "#F1F5F9",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  metaDpText: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: "#475569",
+  },
+  metaUnitPill: {
+    backgroundColor: "#E0F2FE",
+    borderWidth: 1,
+    borderColor: "#BAE6FD",
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  metaUnitText: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: "#0369A1",
+  },
+  metaCapPill: {
+    backgroundColor: "#FEF3C7",
+    borderWidth: 1,
+    borderColor: "#FDE68A",
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  metaCapText: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: "#B45309",
   },
   filterBar: {
     marginBottom: 14,
