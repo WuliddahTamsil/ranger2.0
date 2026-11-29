@@ -6,11 +6,11 @@ const htmlContent = `<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <title>Dokumen Penawaran Formal - GEOVERSE & PGE Kamojang</title>
+  <title>DOKUMEN PENAWARAN & PENGEMBANGAN FITUR BARU - INTEGRASI FITUR GEO-HEAT</title>
   <style>
     @page {
       size: A4 portrait;
-      margin: 12mm 15mm 15mm 15mm;
+      margin: 10mm 15mm 10mm 15mm;
     }
     * {
       box-sizing: border-box;
@@ -20,8 +20,8 @@ const htmlContent = `<!DOCTYPE html>
     body {
       font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
       color: #1E293B;
-      line-height: 1.5;
-      font-size: 11pt;
+      line-height: 1.35;
+      font-size: 8.8pt;
       background: #FFFFFF;
       margin: 0;
       padding: 0;
@@ -29,626 +29,470 @@ const htmlContent = `<!DOCTYPE html>
     .page {
       page-break-after: always;
       position: relative;
-      min-height: 270mm;
-      padding-bottom: 20mm;
+      height: 275mm;
+      max-height: 275mm;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
     }
     .page:last-child {
       page-break-after: avoid;
     }
 
-    /* Header & Kop */
-    .header-table {
-      width: 100%;
-      border-bottom: 3px double #0D7A53;
-      padding-bottom: 12px;
-      margin-bottom: 18px;
+    /* Simple Header */
+    .simple-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #0D7A53;
+      padding-bottom: 5px;
+      margin-bottom: 8px;
     }
-    .logo-text-pge {
-      font-size: 18pt;
-      font-weight: 900;
-      color: #0D7A53;
-      letter-spacing: -0.5px;
-      text-transform: uppercase;
-    }
-    .logo-sub {
+    .header-left {
       font-size: 8.5pt;
       color: #475569;
-      font-weight: 600;
-      margin-top: 2px;
+      font-weight: 700;
     }
-    .doc-meta-right {
-      text-align: right;
+    .header-left strong {
+      color: #0D7A53;
+    }
+    .header-right {
       font-size: 8.5pt;
       color: #64748B;
-    }
-    .doc-badge {
-      display: inline-block;
-      background: #ECFDF5;
-      color: #065F46;
-      border: 1px solid #A7F3D0;
-      padding: 3px 8px;
-      border-radius: 4px;
-      font-weight: 700;
-      font-size: 8pt;
-      margin-bottom: 4px;
+      font-weight: 600;
     }
 
-    /* Titles */
-    h1.doc-title {
-      font-size: 16pt;
-      font-weight: 800;
-      color: #0F172A;
-      margin: 0 0 6px 0;
-      line-height: 1.3;
+    /* Main Title */
+    .title-banner {
       text-align: center;
+      margin-bottom: 8px;
     }
-    .doc-subtitle {
-      text-align: center;
-      font-size: 10pt;
-      color: #0D7A53;
-      font-weight: 700;
-      margin-bottom: 20px;
+    .main-title {
+      font-size: 12.5pt;
+      font-weight: 900;
+      color: #0F172A;
+      margin: 0 0 2px 0;
+      letter-spacing: -0.2px;
       text-transform: uppercase;
+    }
+    .sub-title {
+      font-size: 10.5pt;
+      font-weight: 800;
+      color: #0D7A53;
+      margin: 0;
       letter-spacing: 0.5px;
     }
 
-    /* Recipient & Meta Box */
-    .meta-card {
+    /* Identity Strip */
+    .identity-strip {
+      display: flex;
       background: #F8FAFC;
       border: 1px solid #E2E8F0;
-      border-radius: 8px;
-      padding: 12px 16px;
-      margin-bottom: 18px;
-      font-size: 9.5pt;
-    }
-    .meta-grid {
-      display: table;
-      width: 100%;
-    }
-    .meta-row {
-      display: table-row;
-    }
-    .meta-cell-label {
-      display: table-cell;
-      width: 18%;
-      color: #64748B;
-      font-weight: 600;
-      padding: 2px 0;
-    }
-    .meta-cell-colon {
-      display: table-cell;
-      width: 2%;
-      color: #64748B;
-    }
-    .meta-cell-val {
-      display: table-cell;
-      width: 80%;
-      color: #0F172A;
-      font-weight: 600;
-    }
-
-    /* Section Styles */
-    .section-title {
-      font-size: 12pt;
-      font-weight: 800;
-      color: #0D7A53;
-      border-left: 4px solid #0D7A53;
-      padding-left: 8px;
-      margin: 18px 0 10px 0;
-      text-transform: uppercase;
-      letter-spacing: 0.3px;
-    }
-    p {
-      margin: 0 0 10px 0;
-      text-align: justify;
-      font-size: 10pt;
-      color: #334155;
-    }
-
-    /* Cards & Grids */
-    .feature-card {
-      background: #FFFFFF;
-      border: 1px solid #E2E8F0;
-      border-radius: 8px;
-      padding: 12px 14px;
-      margin-bottom: 12px;
-      border-left: 4px solid #0D7A53;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.02);
-    }
-    .feature-card-title {
-      font-weight: 800;
-      font-size: 10.5pt;
-      color: #0F172A;
-      margin-bottom: 4px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .feature-desc {
-      font-size: 9.5pt;
-      color: #475569;
-      margin: 0;
-      line-height: 1.45;
-    }
-
-    /* Tables */
-    table.content-table {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 12px 0 18px 0;
-      font-size: 9pt;
-    }
-    table.content-table th {
-      background: #0D7A53;
-      color: #FFFFFF;
-      font-weight: 700;
-      text-align: left;
-      padding: 8px 10px;
-      border: 1px solid #0D7A53;
-    }
-    table.content-table td {
-      padding: 8px 10px;
-      border: 1px solid #E2E8F0;
-      color: #334155;
-      vertical-align: top;
-    }
-    table.content-table tr:nth-child(even) {
-      background: #F8FAFC;
-    }
-
-    /* Highlights / Callouts */
-    .bank-box {
-      background: #EFF6FF;
-      border: 1.5px solid #93C5FD;
-      border-radius: 8px;
-      padding: 14px 18px;
-      margin: 16px 0;
-    }
-    .bank-box-title {
-      font-weight: 800;
-      font-size: 10.5pt;
-      color: #1E40AF;
+      border-radius: 6px;
+      padding: 5px 12px;
       margin-bottom: 8px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
+      font-size: 8.5pt;
     }
-    .bank-detail-grid {
-      display: table;
-      width: 100%;
-      font-size: 10pt;
-    }
-    .bank-detail-row {
-      display: table-row;
-    }
-    .bank-cell-label {
-      display: table-cell;
-      width: 32%;
-      font-weight: 600;
-      color: #475569;
-      padding: 3px 0;
-    }
-    .bank-cell-colon {
-      display: table-cell;
-      width: 3%;
-      color: #475569;
-    }
-    .bank-cell-val {
-      display: table-cell;
-      width: 65%;
-      font-weight: 800;
-      color: #0F172A;
-    }
-
-    /* Comparison Box */
-    .compare-container {
-      display: table;
-      width: 100%;
-      margin: 12px 0;
-      table-layout: fixed;
-    }
-    .compare-col {
-      display: table-cell;
-      width: 50%;
-      padding: 10px 12px;
-      vertical-align: top;
-      border-radius: 8px;
-    }
-    .compare-left {
-      background: #F0FDF4;
-      border: 1px solid #BBF7D0;
-      padding-right: 10px;
-    }
-    .compare-right {
-      background: #FFFBEB;
-      border: 1px solid #FDE68A;
-      margin-left: 10px;
-    }
-
-    /* Workflow Steps (1 to 6) */
-    .workflow-list {
-      margin: 10px 0;
-      padding: 0;
-      list-style: none;
-    }
-    .workflow-step {
-      display: flex;
-      align-items: flex-start;
-      margin-bottom: 8px;
-      font-size: 9.5pt;
-    }
-    .step-num {
-      background: #0D7A53;
-      color: #FFFFFF;
-      font-weight: 800;
-      font-size: 8pt;
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      margin-right: 10px;
-      flex-shrink: 0;
-      margin-top: 2px;
-    }
-    .step-content {
+    .identity-col {
       flex: 1;
     }
-    .step-title {
+    .identity-label {
+      color: #64748B;
+      font-weight: 600;
+      font-size: 8pt;
+      text-transform: uppercase;
+    }
+    .identity-val {
       font-weight: 700;
       color: #0F172A;
     }
 
-    /* Signatures */
-    .sign-table {
-      width: 100%;
-      margin-top: 30px;
-      border: none;
-    }
-    .sign-table td {
-      border: none;
-      vertical-align: top;
-      width: 50%;
-      text-align: center;
-      font-size: 9.5pt;
-    }
-    .sign-space {
-      height: 65px;
-    }
-    .sign-name {
+    /* Section Headings */
+    .sec-h {
+      font-size: 9.2pt;
       font-weight: 800;
-      color: #0F172A;
-      text-decoration: underline;
+      color: #0D7A53;
+      border-left: 3px solid #0D7A53;
+      padding-left: 6px;
+      margin: 7px 0 4px 0;
+      text-transform: uppercase;
+      letter-spacing: 0.2px;
     }
-    .sign-title {
-      color: #64748B;
-      font-size: 8.5pt;
-      margin-top: 2px;
+    p {
+      margin: 0 0 5px 0;
+      text-align: justify;
+      color: #334155;
     }
 
-    /* Footer */
-    .footer {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
+    /* Grids & Cards */
+    .grid-2 {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .card-box {
+      flex: 1;
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 6px;
+      padding: 6px 9px;
+    }
+    .card-box-header {
+      font-weight: 800;
+      font-size: 8.5pt;
+      margin-bottom: 2px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .card-box p {
+      font-size: 7.8pt;
+      color: #475569;
+      margin: 0;
+      line-height: 1.3;
+    }
+
+    /* 7 Modules Grid */
+    .modules-wrap {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      margin-bottom: 6px;
+    }
+    .mod-item {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 5px;
+      padding: 5px 7px;
+    }
+    .mod-title {
+      font-weight: 800;
+      color: #0D7A53;
       font-size: 8pt;
-      color: #94A3B8;
-      border-top: 1px solid #E2E8F0;
-      padding-top: 6px;
+      margin-bottom: 1px;
+    }
+    .mod-desc {
+      font-size: 7.2pt;
+      color: #475569;
+      line-height: 1.25;
+      margin: 0;
+    }
+
+    /* Workflow List */
+    .wf-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 6px;
+      font-size: 7.9pt;
+    }
+    .wf-table td {
+      padding: 3.5px 6px;
+      border-bottom: 1px solid #F1F5F9;
+      vertical-align: middle;
+    }
+    .wf-badge {
+      background: #0D7A53;
+      color: #FFFFFF;
+      font-weight: 800;
+      border-radius: 4px;
+      padding: 1.5px 5.5px;
+      font-size: 7.5pt;
+      display: inline-block;
+      text-align: center;
+    }
+
+    /* Formula & Calculation Box */
+    .formula-box {
+      background: #F1F5F9;
+      border-left: 3px solid #0D7A53;
+      padding: 5px 10px;
+      border-radius: 0 5px 5px 0;
+      font-family: Consolas, 'Courier New', monospace;
+      font-size: 7.6pt;
+      margin-bottom: 6px;
+      color: #0F172A;
+      line-height: 1.35;
+    }
+
+    /* Pricing & Commercial Highlight Box */
+    .pricing-card {
+      background: #ECFDF5;
+      border: 1.5px solid #059669;
+      border-radius: 6px;
+      padding: 8px 12px;
+      margin-top: 3px;
+      margin-bottom: 6px;
+    }
+    .pricing-title {
+      font-size: 8.8pt;
+      font-weight: 800;
+      color: #065F46;
       display: flex;
       justify-content: space-between;
+      align-items: center;
+      margin-bottom: 3px;
+    }
+    .pricing-amount {
+      font-size: 13pt;
+      font-weight: 900;
+      color: #0D7A53;
+    }
+
+    /* Bank Account Box */
+    .bank-strip {
+      background: #EFF6FF;
+      border: 1px solid #93C5FD;
+      border-radius: 6px;
+      padding: 7px 12px;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .bank-name {
+      font-weight: 800;
+      color: #1E40AF;
+      font-size: 9.5pt;
+    }
+    .bank-account-num {
+      font-size: 12pt;
+      font-weight: 900;
+      color: #0F172A;
+      letter-spacing: 0.8px;
+    }
+    .bank-holder {
+      font-weight: 700;
+      color: #0D7A53;
+      font-size: 8.5pt;
+    }
+
+    /* Footer Note */
+    .footer-note {
+      font-size: 7.5pt;
+      color: #64748B;
+      font-style: italic;
+      text-align: center;
+      margin-top: auto;
+      padding-top: 4px;
+      border-top: 1px solid #E2E8F0;
     }
   </style>
 </head>
 <body>
 
-  <!-- ==================== HALAMAN 1 ==================== -->
+  <!-- ==================== LEMBAR 1 ==================== -->
   <div class="page">
-    <table class="header-table">
-      <tr>
-        <td style="width: 65%;">
-          <div class="logo-text-pge">PERTAMINA GEOTHERMAL ENERGY</div>
-          <div class="logo-sub">Area Kamojang • Center of Excellence (CoE) Geothermal Direct Use</div>
-          <div class="logo-sub">Platform Integrasi GEOVERSE Ranger 2.0</div>
-        </td>
-        <td class="doc-meta-right" style="width: 35%;">
-          <div class="doc-badge">DOKUMEN PROPOSAL RESMI</div>
-          <div>No: <strong>014/PGE-GEO/PROP-HEAT/XI/2026</strong></div>
-          <div>Tanggal: 30 November 2026</div>
-          <div>Sifat: Sangat Penting & Formal</div>
-        </td>
-      </tr>
-    </table>
-
-    <h1 class="doc-title">PROPOSAL PENAWARAN & PENGEMBANGAN FITUR BARU</h1>
-    <div class="doc-subtitle">Integrasi Fitur "Geo-Heat" (Direct Steam Offtake) & Optimalisasi "Geo-Direct Use" pada Ekosistem GEOVERSE Kamojang</div>
-
-    <div class="meta-card">
-      <div class="meta-grid">
-        <div class="meta-row">
-          <div class="meta-cell-label">Kepada Yth.</div>
-          <div class="meta-cell-colon">:</div>
-          <div class="meta-cell-val">Manajemen & Tim Operasional PT Pertamina Geothermal Energy Tbk (Area Kamojang)</div>
-        </div>
-        <div class="meta-row">
-          <div class="meta-cell-label">Dari</div>
-          <div class="meta-cell-colon">:</div>
-          <div class="meta-cell-val">Tim Pengembang Inovasi Platform GEOVERSE (CoE Kamojang)</div>
-        </div>
-        <div class="meta-row">
-          <div class="meta-cell-label">Perihal</div>
-          <div class="meta-cell-colon">:</div>
-          <div class="meta-cell-val">Penawaran Fitur Baru "Geo-Heat" (Komersialisasi & Penjualan Uap Panas Bumi) & Laporan Kapabilitas "Geo-Direct Use"</div>
-        </div>
-        <div class="meta-row">
-          <div class="meta-cell-label">Status Sistem</div>
-          <div class="meta-cell-colon">:</div>
-          <div class="meta-cell-val">Production Ready (Geo-Direct Use v2.0) & Ready-to-Integrate (Geo-Heat Core Module)</div>
-        </div>
+    <!-- Header Simpel: Tanggal & Untuk PGE -->
+    <div class="simple-header">
+      <div class="header-left">
+        UNTUK: <strong>PT PERTAMINA GEOTHERMAL ENERGY TBK (PGE)</strong>
+      </div>
+      <div class="header-right">
+        Tanggal: 30 November 2026
       </div>
     </div>
 
-    <div class="section-title">1. Ringkasan Eksekutif (Executive Summary)</div>
-    <p>
-      Seiring komitmen PT Pertamina Geothermal Energy Tbk (PGE) dalam mengoptimalkan pemanfaatan energi bersih non-listrik (<em>beyond electricity</em>) di Area Kamojang, platform <strong>GEOVERSE</strong> telah sukses mengimplementasikan fitur <strong>Geo-Direct Use</strong> untuk penyewaan fasilitas pengeringan kopi dan hasil bumi berpaten resmi PGE (Paten No. IDS000008612).
-    </p>
-    <p>
-      Menjawab tingginya kebutuhan mitra korporasi, industri pengolahan agrikultur, pabrik hilirisasi, dan UMKM klaster Kamojang yang membutuhkan pasokan energi termal langsung, bersama ini kami mengajukan penawaran formal untuk perilisan fitur baru bertajuk <strong>"Geo-Heat"</strong>. Fitur ini dirancang khusus untuk memfasilitasi transaksi komersial <strong>jual-beli dan alokasi pasokan uap panas bumi (Direct Steam Offtake)</strong> secara digital, terukur, aman, dan transparan.
-    </p>
-
-    <div class="section-title">2. Portofolio Fasilitas Eksisting "Geo-Direct Use"</div>
-    <p>
-      Fitur <strong>Geo-Direct Use</strong> saat ini telah beroperasi penuh dan siap melayani customer dengan 3 unit fasilitas unggulan Center of Excellence (CoE) PGE Kamojang:
-    </p>
-
-    <div class="feature-card">
-      <div class="feature-card-title">🍃 1. Geothermal Dry House (EQ-01) — Fasilitas Utama CoE</div>
-      <p class="feature-desc">
-        Greenhouse pengeringan kopi cherry terpadu dengan aliran udara hangat panas bumi stabil. Memiliki kapasitas terpasang hingga <strong>6.000 kg/batch</strong> dengan volume minimal sewa 100 kg. Dilengkapi sistem pemantauan 7 tahapan pengeringan (<em>Menunggu Konfirmasi $\rightarrow$ Dikonfirmasi $\rightarrow$ Penerimaan Kopi $\rightarrow$ Pengeringan Aktif $\rightarrow$ Pengeringan Selesai $\rightarrow$ Siap Diambil $\rightarrow$ Selesai</em>), jaminan penurunan kadar air teratur hingga target 11–12%, dan penerbitan <strong>Laporan Pengolahan Digital</strong> resmi.
-      </p>
+    <!-- Judul Dokumen -->
+    <div class="title-banner">
+      <h1 class="main-title">DOKUMEN PENAWARAN & PENGEMBANGAN FITUR BARU</h1>
+      <div class="sub-title">INTEGRASI FITUR "GEO-HEAT"</div>
     </div>
 
-    <div class="feature-card" style="border-left-color: #2563EB;">
-      <div class="feature-card-title">💨 2. Geothermal Dehydrator (EQ-02) — Presisi Dehidrasi Suhu Rendah</div>
-      <p class="feature-desc">
-        Fasilitas dehidrasi presisi bersuhu rendah-menengah untuk pengeringan komoditas hortikultura bernilai ekonomi tinggi seperti teh putih, rempah herbal, dan buah-buahan lokal dengan mempertahankan senyawa bioaktif dan aroma alami.
-      </p>
+    <!-- Identitas Pengirim & Penerima -->
+    <div class="identity-strip">
+      <div class="identity-col">
+        <div class="identity-label">Untuk:</div>
+        <div class="identity-val">PT Pertamina Geothermal Energy Tbk (PGE)</div>
+      </div>
+      <div class="identity-col">
+        <div class="identity-label">Dari:</div>
+        <div class="identity-val">Tim Developer Aplikasi Geoverse</div>
+      </div>
     </div>
 
-    <div class="feature-card" style="border-left-color: #D97706;">
-      <div class="feature-card-title">⚙️ 3. Geothermal Dry Tube (EQ-03) — Rotary Tumbler Pengering Cepat</div>
-      <p class="feature-desc">
-        Teknologi pengering tabung putar kontinu berbasis penukar panas (<em>heat exchanger</em>) geotermal untuk pengeringan seragam skala cepat dan volume terukur.
-      </p>
+    <!-- 1. Ringkasan & Definisi Fitur GEO-HEAT -->
+    <div class="sec-h">1. Pengenalan & Definisi Fitur GEO-HEAT</div>
+    <p>
+      <strong>GEO-HEAT</strong> adalah fitur inovasi terbaru pada aplikasi GEOVERSE yang memfasilitasi pelanggan industri, pabrik pengolahan, dan UMKM klaster untuk <strong>membeli atau mengajukan pasokan energi panas bumi langsung (Direct Heat Supply)</strong> dari jaringan PGE Kamojang. Berfungsi sebagai <em>Heat Supply & Energy Calculator</em>, fitur ini memungkinkan calon pengguna menghitung estimasi kebutuhan energi termal secara mandiri sekaligus mengirimkan permohonan pasokan resmi ke tim PGE.
+    </p>
+
+    <!-- Sumber Panas: Steam vs Brine -->
+    <div class="grid-2">
+      <div class="card-box" style="border-left: 3px solid #0D7A53; background: #F0FDF4;">
+        <div class="card-box-header" style="color: #166534;">♨️ 1. Sumber Panas: Steam (Uap Panas Bumi)</div>
+        <p>
+          Pemanfaatan energi panas laten uap kering/basah geotermal untuk kebutuhan proses bertekanan dan bertemperatur tinggi (pengeringan industri, sterilisasi, pasteurisasi, dan pembangkit termal terdesentralisasi).
+        </p>
+      </div>
+      <div class="card-box" style="border-left: 3px solid #0284C7; background: #F0F9FF;">
+        <div class="card-box-header" style="color: #0369A1;">💧 2. Sumber Panas: Brine (Fluida Panas Bumi)</div>
+        <p>
+          Pemanfaatan panas sensibel air fluida geotermal bersuhu sedang-tinggi untuk aplikasi pemanasan tidak langsung (<em>greenhouse heating</em>, dehidrasi produk agrikultura, budidaya jamur, dan pemandian termal/rekreasi).
+        </p>
+      </div>
     </div>
 
-    <div class="footer">
-      <span>Proposal Penawaran Geo-Heat & Geo-Direct Use • Dokumen Rahasia Perusahaan</span>
-      <span>Halaman 1 dari 3</span>
+    <!-- 2. Arsitektur 7 Modul yang Dikembangkan -->
+    <div class="sec-h">2. Modul Fitur GEO-HEAT yang Dikembangkan</div>
+    <div class="modules-wrap">
+      <div class="mod-item">
+        <div class="mod-title">1. Heat Catalog</div>
+        <div class="mod-desc">Informasi jenis sumber panas (Steam/Brine), spesifikasi temperatur, tekanan, dan potensi aplikasi.</div>
+      </div>
+      <div class="mod-item">
+        <div class="mod-title">2. Heat Calculator</div>
+        <div class="mod-desc">Kalkulator otomatis konsumsi energi (kWhth) dan estimasi biaya pemanfaatan panas bumi.</div>
+      </div>
+      <div class="mod-item">
+        <div class="mod-title">3. Supply Request</div>
+        <div class="mod-desc">Formulir digital pengajuan kebutuhan pasokan panas bumi ke tim operasional PGE.</div>
+      </div>
+      <div class="mod-item">
+        <div class="mod-title">4. Tech Assessment</div>
+        <div class="mod-desc">Panel verifikasi PGE untuk mengevaluasi kelayakan sumur, jalur pipa, dan kapasitas debit.</div>
+      </div>
+      <div class="mod-item">
+        <div class="mod-title">5. Commercial Quote</div>
+        <div class="mod-desc">Penerbitan penawaran harga resmi (quotation) dan persetujuan skema kerja sama/kontrak.</div>
+      </div>
+      <div class="mod-item">
+        <div class="mod-title">6. Heat Monitoring</div>
+        <div class="mod-desc">Dashboard pemantauan laju alir, temperatur, dan energi panas yang disalurkan secara transparan.</div>
+      </div>
+      <div class="mod-item" style="grid-column: span 2;">
+        <div class="mod-title">7. Billing & Payment Integration</div>
+        <div class="mod-desc">Sistem penagihan otomatis berdasarkan konsumsi energi aktual yang terintegrasi dengan invoice digital, bukti transfer bank, dan ledger deposit.</div>
+      </div>
+    </div>
+
+    <!-- 3. Dua Metode Perhitungan (Kebutuhan Industri vs UMKM/Masyarakat) -->
+    <div class="sec-h">3. Dua Metode Perhitungan Kebutuhan Energi</div>
+    <p>
+      Aplikasi GEOVERSE dirancang fleksibel agar tidak membebani calon pelanggan yang awam dengan istilah teknis termal:
+    </p>
+    <div class="grid-2">
+      <div class="card-box">
+        <div class="card-box-header" style="color: #0D7A53;">Metode A: Berdasarkan Kebutuhan Thermal (kWth)</div>
+        <p>
+          <strong>Target:</strong> Pelanggan industri/teknisi yang telah mengetahui kebutuhan daya panasnya.<br>
+          <strong>Input:</strong> Kapasitas thermal (kWth), jam operasional/hari, hari operasional/bulan, dan jenis sumber panas.<br>
+          <strong>Output:</strong> Estimasi energi total bulanan (kWhth) dan estimasi biaya pemakaian secara instan.
+        </p>
+      </div>
+      <div class="card-box">
+        <div class="card-box-header" style="color: #2563EB;">Metode B: Berdasarkan Kebutuhan Aplikasi (Konsultasi)</div>
+        <p>
+          <strong>Target:</strong> Petani, UMKM, atau pengusaha lokal yang belum mengetahui angka kWth.<br>
+          <strong>Input:</strong> Jenis usaha (greenhouse, pengering kopi, dll), kapasitas produksi (kg/ton), suhu target, dan durasi proses.<br>
+          <strong>Output:</strong> Sistem meneruskan data ke tim teknis PGE untuk dihitung kebutuhan kWth dan diterbitkan rekomendasi suplai.
+        </p>
+      </div>
+    </div>
+
+    <div class="footer-note">
+      Dokumen Penawaran & Pengembangan Fitur Baru "Geo-Heat" • Tim Developer Aplikasi Geoverse • Lembar 1 dari 2
     </div>
   </div>
 
-  <!-- ==================== HALAMAN 2 ==================== -->
+  <!-- ==================== LEMBAR 2 ==================== -->
   <div class="page">
-    <table class="header-table">
+    <div class="simple-header">
+      <div class="header-left">
+        UNTUK: <strong>PT PERTAMINA GEOTHERMAL ENERGY TBK (PGE)</strong>
+      </div>
+      <div class="header-right">
+        Tanggal: 30 November 2026
+      </div>
+    </div>
+
+    <!-- 4. Alur Kerja (Workflow) Transaksi GEO-HEAT -->
+    <div class="sec-h">4. Alur Transaksi & Penggunaan Fitur GEO-HEAT (6 Tahapan)</div>
+    <table class="wf-table">
       <tr>
-        <td style="width: 65%;">
-          <div class="logo-text-pge" style="font-size: 14pt;">PERTAMINA GEOTHERMAL ENERGY</div>
-          <div class="logo-sub">Proposal Integrasi Fitur Baru "Geo-Heat" (Direct Steam Offtake)</div>
-        </td>
-        <td class="doc-meta-right" style="width: 35%;">
-          <div>Ref: <strong>014/PGE-GEO/PROP-HEAT/XI/2026</strong></div>
-          <div>Tanggal: 30 November 2026</div>
-        </td>
+        <td style="width: 25px;"><span class="wf-badge">1</span></td>
+        <td style="width: 140px;"><strong>Input Kebutuhan</strong></td>
+        <td>Pelanggan memilih sumber panas (Steam/Brine) dan memasukkan parameter kebutuhan (Metode A kWth atau Metode B Aplikasi).</td>
+      </tr>
+      <tr>
+        <td><span class="wf-badge">2</span></td>
+        <td><strong>Kalkulasi Estimasi</strong></td>
+        <td>Aplikasi melakukan kalkulasi otomatis kebutuhan energi (kWhth) dan estimasi biaya pemanfaatan panas bumi.</td>
+      </tr>
+      <tr>
+        <td><span class="wf-badge">3</span></td>
+        <td><strong>Submit Permohonan</strong></td>
+        <td>Pelanggan mengirimkan formulir permohonan pasokan panas (<em>heat supply request</em>) secara digital.</td>
+      </tr>
+      <tr>
+        <td><span class="wf-badge">4</span></td>
+        <td><strong>Verifikasi PGE</strong></td>
+        <td>Tim teknis dan komersial PGE mengevaluasi ketersediaan debit sumur, titik serah (<em>delivery point</em>), dan kelayakan jalur pipa.</td>
+      </tr>
+      <tr>
+        <td><span class="wf-badge">5</span></td>
+        <td><strong>Penawaran & Kontrak</strong></td>
+        <td>PGE menerbitkan penawaran harga resmi (quotation). Setelah disepakati pelanggan, kontrak digital diterbitkan.</td>
+      </tr>
+      <tr>
+        <td><span class="wf-badge">6</span></td>
+        <td><strong>Suplai & Penagihan</strong></td>
+        <td>Uap/panas disalurkan, konsumsi dimonitor via flowmeter di titik serah, dan penagihan dilakukan berdasarkan energi aktual.</td>
       </tr>
     </table>
 
-    <div class="section-title">3. Inovasi Fitur Baru: "Geo-Heat" (Komersialisasi Uap Panas Bumi)</div>
-    <p>
-      Berbeda dengan <strong>Geo-Direct Use</strong> yang berfokus pada penyewaan fasilitas/alat fisik pengeringan (<em>equipment rental</em>), fitur <strong>Geo-Heat</strong> merupakan gerbang komersialisasi energi termal langsung, di mana mitra dapat melakukan <strong>kontrak pembelian kuota uap (Steam Offtake)</strong> langsung dari pipa distribusi PGE Kamojang.
-    </p>
+    <!-- 5. Formulasi & Metodologi Perhitungan Energi Aktual -->
+    <div class="sec-h">5. Formula Perhitungan & Pengukuran Aktual di Titik Serah</div>
+    <div class="formula-box">
+      <strong>Formula Estimasi Energi:</strong> E = Pth &times; t &nbsp;|&nbsp; <strong>Estimasi Revenue:</strong> Revenue = E &times; Tarif (Rp/kWhth)<br>
+      <strong>Pengukuran Aktual Steam:</strong> Q = m &times; (h_supply - h_reference) &nbsp;|&nbsp; <strong>Brine:</strong> Q = m &times; Cp &times; &Delta;T (Konversi kJ ke kWh: /3.600)
+    </div>
 
-    <div class="compare-container">
-      <div class="compare-col compare-left">
-        <div style="font-weight: 800; color: #166534; font-size: 10pt; margin-bottom: 6px;">
-          🌱 FITUR EKSISTING: GEO-DIRECT USE
-        </div>
-        <div style="font-size: 8.5pt; color: #374151; line-height: 1.45;">
-          • <strong>Objek Transaksi:</strong> Sewa fasilitas alat CoE (Dryhouse, Dehydrator, Dry Tube).<br>
-          • <strong>Satuan Tagihan:</strong> Berat komoditas (Rp/kg) & durasi sewa (hari).<br>
-          • <strong>Operasional:</strong> Kopi/komoditas dibawa ke area CoE Kamojang.<br>
-          • <strong>Target Mitra:</strong> Petani kopi, UMKM olahan pangan, kelompok tani binaan.
-        </div>
+    <!-- 6. Simulasi Penjualan Panas Bumi PGE (Contoh Kasus) -->
+    <div class="sec-h">6. Contoh Simulasi Penjualan Panas Bumi (Pabrik Pangan / Pengolahan)</div>
+    <p style="font-size: 7.8pt; margin-bottom: 3px;">
+      Simulasi industri pengolahan dengan asumsi: Steam 100 kWth, 8 jam/hari, 25 hari/bulan, tarif acuan Rp149,56/kWhth:
+    </p>
+    <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 5px; padding: 5px 10px; font-size: 7.8pt; display: flex; justify-content: space-between; margin-bottom: 6px;">
+      <div><strong>Konsumsi Harian:</strong> 100 &times; 8 = 800 kWhth</div>
+      <div><strong>Konsumsi Bulanan:</strong> 800 &times; 25 = 20.000 kWhth</div>
+      <div><strong>Estimasi Revenue PGE:</strong> <span style="color: #0D7A53; font-weight: 800;">Rp2.991.200 / bulan</span> (Rp35.894.400 / tahun)</div>
+    </div>
+
+    <!-- 7. Pengajuan Biaya Pengembangan Fitur (Rp 450.000 - Open Diskusi) -->
+    <div class="sec-h">7. Pengajuan Nilai Penawaran Pengembangan Fitur GEO-HEAT</div>
+    <div class="pricing-card">
+      <div class="pricing-title">
+        <span>BIAYA PENGEMBANGAN & INTEGRASI MODUL FITUR GEO-HEAT</span>
+        <span style="font-size: 7.5pt; background: #D1FAE5; color: #065F46; padding: 2px 6px; border-radius: 4px; font-weight: 700;">PROPOSAL PENGEMBANGAN</span>
       </div>
-      <div style="compare-col compare-right" style="display: table-cell; width: 50%; padding: 10px 12px; background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px;">
-        <div style="font-weight: 800; color: #B45309; font-size: 10pt; margin-bottom: 6px;">
-          ♨️ FITUR BARU DITAWARKAN: GEO-HEAT
-        </div>
-        <div style="font-size: 8.5pt; color: #374151; line-height: 1.45;">
-          • <strong>Objek Transaksi:</strong> Pasokan uap panas bumi (Direct Steam Offtake).<br>
-          • <strong>Satuan Tagihan:</strong> Ton Uap / Jam (Ton Steam/hr) atau Satuan Energi (MMBtu).<br>
-          • <strong>Operasional:</strong> Dialirkan via jaringan pipa distribusi uap ke titik mitra.<br>
-          • <strong>Target Mitra:</strong> Pabrik teh, pengolahan kopi industri, industri pakan, wood drying.
-        </div>
+      <div style="display: flex; justify-content: space-between; align-items: baseline; margin: 3px 0;">
+        <div class="pricing-amount">Rp 450.000,-</div>
+        <div style="font-size: 8.5pt; font-weight: 700; color: #065F46;">(Empat Ratus Lima Puluh Ribu Rupiah)</div>
+      </div>
+      <p style="font-size: 7.8pt; color: #065F46; margin: 2px 0 0 0; line-height: 1.25;">
+        * Nilai penawaran di atas diajukan untuk perancangan antarmuka, kalkulator dual-metode, formulir request, dan integrasi modul backend GEO-HEAT pada aplikasi GEOVERSE. <strong>Nilai ini bersifat terbuka untuk ruang diskusi (open discussion)</strong> bersama manajemen PGE menyesuaikan kesepakatan final.
+      </p>
+    </div>
+
+    <!-- Rekening Resmi Pembayaran -->
+    <div class="sec-h">8. Rekening Resmi Pembayaran & Administrasi</div>
+    <div class="bank-strip">
+      <div>
+        <div class="bank-name">BANK MANDIRI</div>
+        <div class="bank-holder">Atas Nama: AISYAH PUTRI HARMELI</div>
+      </div>
+      <div style="text-align: right;">
+        <div style="font-size: 7.5pt; color: #64748B; font-weight: 600;">NOMOR REKENING RESMI:</div>
+        <div class="bank-account-num">1330027292689</div>
       </div>
     </div>
 
-    <div class="section-title">4. Alur Kerja (Workflow) Sistem Digital Geo-Heat</div>
-    <p>
-      Mengadopsi keandalan arsitektur alur kerja Geo-Direct Use yang terbukti aman, alur pemesanan uap <strong>Geo-Heat</strong> dirancang melalui 6 tahapan komersial & teknis:
+    <p style="font-size: 7.8pt; margin-top: 4px; text-align: justify;">
+      Demikian dokumen penawaran pengembangan fitur baru <strong>GEO-HEAT</strong> ini kami ajukan sebagai bagian dari komitmen berkelanjutan Tim Developer Aplikasi Geoverse dalam mendukung ekosistem pemanfaatan energi panas bumi PT Pertamina Geothermal Energy Tbk. Kami siap berdiskusi lebih lanjut untuk tahap implementasi berikutnya.
     </p>
 
-    <div class="workflow-list">
-      <div class="workflow-step">
-        <div class="step-num">1</div>
-        <div class="step-content">
-          <span class="step-title">Pengajuan Kuota Pasokan Uap (Steam Request):</span>
-          Mitra mengajukan volume debit (Ton/Jam), suhu (°C), tekanan kerja (Bar), lokasi titik sambungan (<em>tie-in point</em>), dan durasi masa kontrak pemakaian.
-        </div>
-      </div>
-      <div class="workflow-step">
-        <div class="step-num">2</div>
-        <div class="step-content">
-          <span class="step-title">Verifikasi Teknis & Keselamatan HSE PGE:</span>
-          Admin teknis PGE Kamojang memvalidasi ketersediaan debit sumur produksi, kelayakan pipa penyalur, dan kepatuhan standar K3LL (HSE Pertamina).
-        </div>
-      </div>
-      <div class="workflow-step">
-        <div class="step-num">3</div>
-        <div class="step-content">
-          <span class="step-title">Pembayaran Down Payment (DP 30%):</span>
-          Sistem menerbitkan invoice komitmen pasokan uap awal (DP 30%). Mitra mengunggah bukti transfer bank untuk diverifikasi admin secara real-time.
-        </div>
-      </div>
-      <div class="workflow-step">
-        <div class="step-num">4</div>
-        <div class="step-content">
-          <span class="step-title">Penerbitan Surat Izin Penyaluran Uap (SIPU):</span>
-          Setelah DP diverifikasi, sistem menerbitkan Surat Perjanjian Pengambilan Uap dan Nota Resmi bernomor unik bertanda tangan digital.
-        </div>
-      </div>
-      <div class="workflow-step">
-        <div class="step-num">5</div>
-        <div class="step-content">
-          <span class="step-title">Monitoring Penyaluran Real-Time (IoT Flowmeter):</span>
-          Sensor IoT membaca debit, temperatur, dan entalpi aliran uap secara transparan di aplikasi customer & dashboard Super Admin PGE.
-        </div>
-      </div>
-      <div class="workflow-step">
-        <div class="step-num">6</div>
-        <div class="step-content">
-          <span class="step-title">Rekonsiliasi & Sertifikat Pengurangan Emisi Karbon:</span>
-          Sistem menghitung total energi termal terpakai dan secara otomatis menerbitkan <em>Digital Carbon Offset Certificate</em> atas pemanfaatan energi terbarukan.
-        </div>
-      </div>
-    </div>
-
-    <div class="section-title">5. Struktur Rincian Penawaran & Biaya Layanan</div>
-    <table class="content-table">
-      <thead>
-        <tr>
-          <th>Komponen Penawaran</th>
-          <th>Spesifikasi & Layanan</th>
-          <th>Ketentuan Finansial</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><strong>Integrasi Modul Geo-Heat</strong></td>
-          <td>Penyatuan modul jual-beli uap ke basis kode GEOVERSE (Katalog, Formulir Kuota, Kalkulator MMBtu, Kontrak Digital).</td>
-          <td>Paket Kemitraan Strategis CoE Kamojang 2026</td>
-        </tr>
-        <tr>
-          <td><strong>Simulasi Kuota Steam Pilot</strong></td>
-          <td>Alokasi pasokan uap direct offtake untuk batch uji coba industri binaan (Rentang 1–5 Ton Steam/Jam).</td>
-          <td>Skema Tarif Khusus Kemitraan PGE</td>
-        </tr>
-        <tr>
-          <td><strong>Down Payment (DP) Resmi</strong></td>
-          <td>Komitmen awal sewa alat CoE / pemesanan kuota uap sebelum jadwal operasional dikunci di sistem kalender.</td>
-          <td><strong>30% dari Nilai Kontrak Pemesanan</strong> (Saldo aman tercatat di ledger sistem)</td>
-        </tr>
-      </tbody>
-    </table>
-
-    <div class="footer">
-      <span>Proposal Penawaran Geo-Heat & Geo-Direct Use • Dokumen Rahasia Perusahaan</span>
-      <span>Halaman 2 dari 3</span>
-    </div>
-  </div>
-
-  <!-- ==================== HALAMAN 3 ==================== -->
-  <div class="page">
-    <table class="header-table">
-      <tr>
-        <td style="width: 65%;">
-          <div class="logo-text-pge" style="font-size: 14pt;">PERTAMINA GEOTHERMAL ENERGY</div>
-          <div class="logo-sub">Instruksi Pembayaran Resmi & Pengesahan Kemitraan</div>
-        </td>
-        <td class="doc-meta-right" style="width: 35%;">
-          <div>Ref: <strong>014/PGE-GEO/PROP-HEAT/XI/2026</strong></div>
-          <div>Tanggal: 30 November 2026</div>
-        </td>
-      </tr>
-    </table>
-
-    <div class="section-title">6. Rekening Pembayaran Resmi Transaksi & Down Payment</div>
-    <p>
-      Untuk seluruh transaksi pemesanan fasilitas <strong>Geo-Direct Use</strong>, komitmen deposit Down Payment (DP), maupun pengikatan kontrak pilot <strong>Geo-Heat</strong>, pembayaran resmi wajib disalurkan melalui rekening yang telah terdaftar dan tervalidasi pada sistem GEOVERSE:
-    </p>
-
-    <!-- BOX REKENING MANDIRI RESMI SESUAI REQUEST USER -->
-    <div class="bank-box">
-      <div class="bank-box-title">
-        <span style="font-size: 14pt;">💳</span> REKENING RESMI TRANSAKSI & PEMBAYARAN DP (ESCROW / LEDGER)
-      </div>
-      <div class="bank-detail-grid">
-        <div class="bank-detail-row">
-          <div class="bank-cell-label">Nama Bank</div>
-          <div class="bank-cell-colon">:</div>
-          <div class="bank-cell-val">BANK MANDIRI</div>
-        </div>
-        <div class="bank-detail-row">
-          <div class="bank-cell-label">Nama Pemilik Rekening</div>
-          <div class="bank-cell-colon">:</div>
-          <div class="bank-cell-val" style="color: #0D7A53; font-size: 11pt;">AISYAH PUTRI HARMELI</div>
-        </div>
-        <div class="bank-detail-row">
-          <div class="bank-cell-label">Nomor Rekening</div>
-          <div class="bank-cell-colon">:</div>
-          <div class="bank-cell-val" style="font-size: 13pt; letter-spacing: 1px; color: #1E3A8A;">
-            1330027292689
-          </div>
-        </div>
-        <div class="bank-detail-row">
-          <div class="bank-cell-label">Metode Verifikasi</div>
-          <div class="bank-cell-colon">:</div>
-          <div class="bank-cell-val" style="font-weight: 500; font-size: 9pt; color: #475569;">
-            Unggah Bukti Transfer $\rightarrow$ Validasi Instant Back-Office Super Admin PGE $\rightarrow$ Terbit Nota Otomatis
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="section-title">7. Kebijakan Keamanan Finansial & Saldo Deposit Ledger</div>
-    <p>
-      Sesuai dengan regulasi PGE Center of Excellence Area Kamojang, dana Down Payment yang disetorkan dijamin melalui sistem <strong>Smart DP Ledger GEOVERSE</strong>:
-    </p>
-    <ul style="font-size: 9.5pt; color: #334155; margin: 4px 0 14px 20px; line-height: 1.5;">
-      <li><strong>Keamanan Terjamin:</strong> Bukti transfer disimpan terenkripsi dengan proteksi CORS dan preview instan.</li>
-      <li><strong>Anti-Hangus (DP Rollover):</strong> Apabila jadwal perlu direvisi atau disesuaikan akibat faktor teknis pemeliharaan fasilitas, saldo DP tersimpan aman di <em>Deposit DP Customer Ledger</em> dan otomatis memotong tagihan saat pengajuan ulang.</li>
-      <li><strong>Nota Resmi Digital:</strong> Setiap pembayaran lunas DP otomatis menerbitkan dokumen Nota Resmi PGE berkode unik (contoh: <code>INV/GDU-202611-xxxx</code>) yang sah sebagai bukti transaksi korporasi.</li>
-    </ul>
-
-    <div class="section-title">8. Penutup & Lembar Pengesahan Penawaran</div>
-    <p>
-      Demikian dokumen penawaran resmi ini kami sampaikan. Kami meyakini bahwa kehadiran fitur <strong>Geo-Heat</strong> yang terintegrasi berdampingan dengan <strong>Geo-Direct Use</strong> akan mempercepat utilisasi energi bersih panas bumi PGE Kamojang secara maksimal serta menghadirkan model bisnis direct use terbaik di Indonesia.
-    </p>
-
-    <table class="sign-table">
-      <tr>
-        <td>
-          <div>Diajukan Oleh:</div>
-          <div style="font-weight: 700; color: #0D7A53;">TIM PENGEMBANG INOVASI GEOVERSE</div>
-          <div class="sign-space"></div>
-          <div class="sign-name">AISYAH PUTRI HARMELI</div>
-          <div class="sign-title">Project Lead & Financial Administrator GEOVERSE</div>
-        </td>
-        <td>
-          <div>Diterima & Disetujui Oleh:</div>
-          <div style="font-weight: 700; color: #0D7A53;">PT PERTAMINA GEOTHERMAL ENERGY TBK</div>
-          <div class="sign-space"></div>
-          <div class="sign-name">MANAJEMEN PGE AREA KAMOJANG</div>
-          <div class="sign-title">Center of Excellence (CoE) Geothermal Direct Use</div>
-        </td>
-      </tr>
-    </table>
-
-    <div class="footer">
-      <span>Proposal Penawaran Geo-Heat & Geo-Direct Use • Dokumen Rahasia Perusahaan</span>
-      <span>Halaman 3 dari 3</span>
+    <div class="footer-note">
+      Dokumen Penawaran & Pengembangan Fitur Baru "Geo-Heat" • Tim Developer Aplikasi Geoverse • Lembar 2 dari 2 (Selesai)
     </div>
   </div>
 
@@ -656,22 +500,30 @@ const htmlContent = `<!DOCTYPE html>
 </html>
 `;
 
-const htmlPath = path.join(__dirname, "proposal_geo_heat.html");
-const pdfDir = path.join(__dirname, "docs");
-if (!fs.existsSync(pdfDir)) {
-  fs.mkdirSync(pdfDir, { recursive: true });
-}
-const pdfPath = path.join(pdfDir, "PROPOSAL_PENAWARAN_GEO_HEAT_DAN_GEO_DIRECT_USE_PGE_KAMOJANG.pdf");
+const htmlPath = path.join(__dirname, "penawaran_geo_heat_revisi.html");
+const pdfRootPath = path.join(__dirname, "..", "DOKUMEN_PENAWARAN_FITUR_BARU_GEO_HEAT_PGE.pdf");
+const pdfDocsPath = path.join(__dirname, "..", "docs", "DOKUMEN_PENAWARAN_FITUR_BARU_GEO_HEAT_PGE.pdf");
 
 fs.writeFileSync(htmlPath, htmlContent, "utf8");
-console.log("HTML proposal generated at:", htmlPath);
+console.log("HTML generated at:", htmlPath);
 
 const chromePath = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
-const command = `"${chromePath}" --headless=new --disable-gpu --run-all-compositor-stages-before-draw --print-to-pdf="${pdfPath}" --no-pdf-header-footer "${htmlPath}"`;
+const command = `"${chromePath}" --headless=new --disable-gpu --run-all-compositor-stages-before-draw --print-to-pdf="${pdfRootPath}" --no-pdf-header-footer "${htmlPath}"`;
 
 try {
   execSync(command, { stdio: "inherit" });
-  console.log("PDF generated successfully at:", pdfPath);
+  console.log("PDF generated successfully at:", pdfRootPath);
+
+  // Copy to docs/ and artifact dir if accessible
+  fs.copyFileSync(pdfRootPath, pdfDocsPath);
+  console.log("Copied to docs folder:", pdfDocsPath);
+
+  const artifactDir = "C:\\Users\\ASUS\\.gemini\\antigravity\\brain\\f06fc11b-fadd-4a89-9aa5-932effe4ddfd";
+  if (fs.existsSync(artifactDir)) {
+    const artifactPath = path.join(artifactDir, "DOKUMEN_PENAWARAN_FITUR_BARU_GEO_HEAT_PGE.pdf");
+    fs.copyFileSync(pdfRootPath, artifactPath);
+    console.log("Copied to artifact dir:", artifactPath);
+  }
 } catch (err) {
   console.error("Failed to generate PDF with Chrome:", err.message);
   process.exit(1);
