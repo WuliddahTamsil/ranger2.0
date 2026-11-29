@@ -10,7 +10,7 @@ const htmlContent = `<!DOCTYPE html>
   <style>
     @page {
       size: A4 portrait;
-      margin: 10mm 14mm 10mm 14mm;
+      margin: 10mm 12mm 10mm 12mm;
     }
     * {
       box-sizing: border-box;
@@ -21,7 +21,7 @@ const htmlContent = `<!DOCTYPE html>
       font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
       color: #1E293B;
       line-height: 1.34;
-      font-size: 8.6pt;
+      font-size: 8.5pt;
       background: #FFFFFF;
       margin: 0;
       padding: 0;
@@ -126,21 +126,22 @@ const htmlContent = `<!DOCTYPE html>
     /* Feature Item Card */
     .feat-card {
       background: #FFFFFF;
-      border: 1px solid #E2E8F0;
-      border-radius: 5px;
-      padding: 6px 8px;
-      margin-bottom: 6px;
-      border-left: 3.5px solid #0D7A53;
+      border: 1px solid #CBD5E1;
+      border-radius: 6px;
+      padding: 6px 14px 6px 12px;
+      margin-bottom: 5.5px;
+      border-left: 4px solid #0D7A53;
     }
     .feat-card-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       margin-bottom: 3px;
+      padding-right: 2px;
     }
     .feat-title {
       font-weight: 900;
-      font-size: 9pt;
+      font-size: 8.9pt;
       color: #0F172A;
       display: flex;
       align-items: center;
@@ -161,22 +162,41 @@ const htmlContent = `<!DOCTYPE html>
 
     .feat-grid {
       display: grid;
-      grid-template-columns: 48% 52%;
-      gap: 8px;
-      font-size: 7.9pt;
-      line-height: 1.32;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 12px;
+      font-size: 7.85pt;
+      line-height: 1.34;
+      align-items: start;
+    }
+    .feat-col-left {
+      padding-right: 2px;
+    }
+    .feat-col-right {
+      padding-right: 4px;
     }
     .feat-col-title {
       font-weight: 800;
       color: #0D7A53;
       margin-bottom: 1.5px;
-      font-size: 7.8pt;
+      font-size: 7.7pt;
       text-transform: uppercase;
+      letter-spacing: 0.2px;
     }
     .feat-desc {
       color: #334155;
       text-align: justify;
+      text-justify: inter-word;
       margin: 0;
+      word-break: normal;
+      hyphens: none;
+    }
+    .feat-desc strong {
+      color: #0F172A;
+    }
+    .feat-desc em {
+      color: #0D7A53;
+      font-style: normal;
+      font-weight: 700;
     }
 
     /* Matrix Table */
@@ -263,7 +283,7 @@ const htmlContent = `<!DOCTYPE html>
         <span class="feat-badge badge-pge">PGE CoE • Paten Resmi IDS000008612</span>
       </div>
       <div class="feat-grid">
-        <div>
+        <div class="feat-col-left">
           <div class="feat-col-title">Isi & Objek Layanan:</div>
           <p class="feat-desc">
             Penyewaan fasilitas fisik pengeringan hasil bumi berbasis energi panas bumi di Center of Excellence (CoE) PGE Kamojang. Mencakup 3 unit alat utama:
@@ -272,10 +292,10 @@ const htmlContent = `<!DOCTYPE html>
             <strong>3) Geothermal Dry Tube (EQ-03)</strong>: Pengering tabung rotary kontinu.
           </p>
         </div>
-        <div>
+        <div class="feat-col-right">
           <div class="feat-col-title">Bagaimana Cara Kerjanya (Alur Transaksi):</div>
           <p class="feat-desc">
-            Customer memilih alat, menentukan tanggal sewa (sistem kalender anti-bentrok kuota), dan memasukkan volume komoditas (min. 100 kg). Sistem menghitung estimasi biaya otomatis & kewajiban Down Payment (DP 30%). Customer membayar via Bank Mandiri dan mengunggah bukti transfer. Admin memverifikasi, menerbitkan Nota Sewa resmi, dan mengupdate 7 tahapan proses pengeringan (<em>Konfirmasi $\rightarrow$ Penerimaan $\rightarrow$ Pengeringan $\rightarrow$ Selesai</em>) hingga terbit Laporan Pengolahan Digital.
+            Customer memilih alat, menentukan tanggal sewa (sistem kalender anti-bentrok kuota), dan memasukkan volume komoditas (min. 100 kg). Sistem menghitung estimasi biaya otomatis & kewajiban Down Payment (DP 30%). Customer membayar via Bank Mandiri dan mengunggah bukti transfer. Admin memverifikasi, menerbitkan Nota Sewa resmi, dan memperbarui 7 tahapan proses pengeringan (<em>Konfirmasi &rarr; Penerimaan Kopi &rarr; Pengeringan Aktif &rarr; Selesai</em>) hingga terbit Laporan Pengolahan Digital resmi.
           </p>
         </div>
       </div>
@@ -288,7 +308,7 @@ const htmlContent = `<!DOCTYPE html>
         <span class="feat-badge" style="background: #FEF3C7; color: #B45309; border: 1px solid #FDE68A;">FITUR INOVASI BARU • B2B HEAT SUPPLY</span>
       </div>
       <div class="feat-grid">
-        <div>
+        <div class="feat-col-left">
           <div class="feat-col-title">Isi & Objek Layanan:</div>
           <p class="feat-desc">
             Platform komersialisasi dan pembelian pasokan energi termal langsung (<em>Direct Heat Supply</em>) dari pipa distribusi sumur produksi PGE Kamojang ke fasilitas mitra industri / pabrik olahan. Menyediakan 2 sumber panas:
@@ -297,10 +317,10 @@ const htmlContent = `<!DOCTYPE html>
             Dilengkapi <em>Energy Calculator</em> dual-metode (Metode A kWth untuk industri, dan Metode B Aplikasi untuk UMKM/masyarakat awam).
           </p>
         </div>
-        <div>
+        <div class="feat-col-right">
           <div class="feat-col-title">Bagaimana Cara Kerjanya (Alur Transaksi):</div>
           <p class="feat-desc">
-            Pelanggan menginput parameter kebutuhan energi (debit/kapasitas, jam pemakaian/hari, hari/bulan). Aplikasi menghitung estimasi konsumsi (kWhth) dan biaya (formula $E = P_{th} \times t$, $Revenue = E \times Tarif$). Pelanggan mengajukan <em>Heat Supply Request</em> $\rightarrow$ Tim PGE mengevaluasi kelayakan sumur & jalur pipa (Technical Assessment) $\rightarrow$ Terbit Penawaran Resmi (Quotation) & Kontrak $\rightarrow$ Panas disalurkan dan diukur akurat via flowmeter di titik serah ($Q = m \times \Delta h$) $\rightarrow$ Penagihan berbasis energi aktual.
+            Pelanggan menginput parameter kebutuhan energi (debit/kapasitas, jam pemakaian/hari, hari/bulan). Aplikasi menghitung estimasi konsumsi energi (kWh<sub>th</sub>) dan estimasi biaya (formula <strong>E = P<sub>th</sub> &times; t</strong> dan <strong>Revenue = E &times; Tarif</strong>). Pelanggan mengajukan <em>Heat Supply Request</em> &rarr; Tim PGE mengevaluasi kelayakan sumur dan jalur pipa (Technical Assessment) &rarr; Terbit Penawaran Resmi (Quotation) & Kontrak &rarr; Panas disalurkan dan diukur akurat via flowmeter di titik serah (formula <strong>Q = m &times; &Delta;h</strong>) &rarr; Penagihan resmi berbasis energi aktual.
           </p>
         </div>
       </div>
@@ -318,13 +338,13 @@ const htmlContent = `<!DOCTYPE html>
         <span class="feat-badge badge-eco">CSR LINGKUNGAN • ZERO WASTE KAMOJANG</span>
       </div>
       <div class="feat-grid">
-        <div>
+        <div class="feat-col-left">
           <div class="feat-col-title">Isi & Objek Layanan:</div>
           <p class="feat-desc">
             Layanan pengelolaan sampah anorganik terpilah berbasis digital untuk warga, UMKM, dan karyawan PGE. Menerima berbagai jenis sampah bernilai ekonomis: botol plastik (PET/HDPE), kardus/kertas, kaleng logam, dan minyak jelantah.
           </p>
         </div>
-        <div>
+        <div class="feat-col-right">
           <div class="feat-col-title">Bagaimana Cara Kerjanya (Alur Transaksi):</div>
           <p class="feat-desc">
             Pengguna memilih opsi setor langsung ke unit drop-point atau meminta penjemputan oleh kurir kurasi. Petugas menimbang sampah secara digital dan memasukkan berat ke sistem. Berat sampah otomatis dikalikan tarif pasar resmi dan langsung dikonversi menjadi saldo <strong>GEOVERSE Point</strong> di akun pengguna secara real-time.
@@ -340,13 +360,13 @@ const htmlContent = `<!DOCTYPE html>
         <span class="feat-badge" style="background: #FEF9C3; color: #854D0E; border: 1px solid #FEF08A;">GREEN LOYALTY WALLET • CURRENCY SYSTEM</span>
       </div>
       <div class="feat-grid">
-        <div>
+        <div class="feat-col-left">
           <div class="feat-col-title">Isi & Objek Layanan:</div>
           <p class="feat-desc">
             Dompet poin digital loyalitas lingkungan yang mencatat perolehan insentif dari aksi hijau pengguna (setor sampah di Geo-Recycle, pemanfaatan fasilitas Geo-Direct, dan reward transaksi di platform).
           </p>
         </div>
-        <div>
+        <div class="feat-col-right">
           <div class="feat-col-title">Bagaimana Cara Kerjanya (Alur Transaksi):</div>
           <p class="feat-desc">
             Poin yang terkumpul memiliki nilai konversi riil (1 Poin = Rp 1). Saldo poin dapat dibelanjakan untuk memotong tagihan di seluruh layanan GEOVERSE (diskon ojek Geo-Ride, belanja di Geo-Mart, makan di Geo-Catering), maupun ditukar dengan voucher potongan transaksi resmi.
@@ -380,13 +400,13 @@ const htmlContent = `<!DOCTYPE html>
         <span class="feat-badge badge-umkm">UMKM KAMOJANG • LOCAL COMMERCE</span>
       </div>
       <div class="feat-grid">
-        <div>
+        <div class="feat-col-left">
           <div class="feat-col-title">Isi & Objek Layanan:</div>
           <p class="feat-desc">
             Etalase marketplace digital yang menampung produk-produk unggulan karya mitra binaan PGE Kamojang: kopi bubuk specialty Kamojang (Arabika & Robusta), kerajinan daur ulang kreatif, cinderamata geotermal, camilan tradisional, dan busana lokal.
           </p>
         </div>
-        <div>
+        <div class="feat-col-right">
           <div class="feat-col-title">Bagaimana Cara Kerjanya (Alur Transaksi):</div>
           <p class="feat-desc">
             Pengguna menjelajahi katalog produk, memasukkan barang ke keranjang terpadu, dan melakukan checkout mandiri. Pesanan diteruskan ke mitra UMKM untuk dikemas, lalu diantar langsung oleh kurir lokal GEOVERSE sampai ke tangan pembeli dengan opsi pembayaran digital/tunai.
@@ -402,13 +422,13 @@ const htmlContent = `<!DOCTYPE html>
         <span class="feat-badge" style="background: #FFEDD5; color: #9A3412; border: 1px solid #FED7AA;">KULINER BINAAN • DISKON S.D. 75%</span>
       </div>
       <div class="feat-grid">
-        <div>
+        <div class="feat-col-left">
           <div class="feat-col-title">Isi & Objek Layanan:</div>
           <p class="feat-desc">
             Pusat pemesanan hidangan kuliner harian, aneka sarapan, jajanan pasar, paket nasi box rapat kerja PGE, hingga paket prasmanan hajatan yang diproduksi langsung oleh kelompok ibu-ibu dapur warga di sekitar kawasan Kamojang.
           </p>
         </div>
-        <div>
+        <div class="feat-col-right">
           <div class="feat-col-title">Bagaimana Cara Kerjanya (Alur Transaksi):</div>
           <p class="feat-desc">
             Pelanggan memesan menu per porsi atau paket kelompok. Dapur mitra menerima notifikasi order instan, memasak hidangan secara higienis, dan mengirimkannya tepat waktu menggunakan armada pengantaran Geo-Send khusus makanan dengan proteksi termal.
@@ -424,13 +444,13 @@ const htmlContent = `<!DOCTYPE html>
         <span class="feat-badge" style="background: #FDF2F8; color: #9D174D; border: 1px solid #FBCFE8;">30 MIN DELIVERED • GROCERY KILAT</span>
       </div>
       <div class="feat-grid">
-        <div>
+        <div class="feat-col-left">
           <div class="feat-col-title">Isi & Objek Layanan:</div>
           <p class="feat-desc">
             Layanan belanja cepat untuk kebutuhan pokok rumah tangga mendesak: sayur-mayur segar hasil tani pegunungan, telur, beras, bumbu dapur, bahan pokok, perlengkapan mandi, dan produk apotek resmi terdekat.
           </p>
         </div>
-        <div>
+        <div class="feat-col-right">
           <div class="feat-col-title">Bagaimana Cara Kerjanya (Alur Transaksi):</div>
           <p class="feat-desc">
             Pelanggan memilih kebutuhan dari toko kelontong mitra terdekat di sekitar titik penjemputan. Kurir express belanja langsung membelanjakan pesanan dan mengantarkannya tiba di rumah pelanggan dalam estimasi waktu di bawah 30 menit.
@@ -446,13 +466,13 @@ const htmlContent = `<!DOCTYPE html>
         <span class="feat-badge" style="background: #F3E8FF; color: #6B21A8; border: 1px solid #E9D5FF;">HOSPITALITY LOKAL • NYAMAN & ASRI</span>
       </div>
       <div class="feat-grid">
-        <div>
+        <div class="feat-col-left">
           <div class="feat-col-title">Isi & Objek Layanan:</div>
           <p class="feat-desc">
             Platform direktori dan reservasi sewa tempat tinggal sementara (kos bulanan, kamar sewa harian, villa keluarga, dan homestay tradisional pegunungan) bagi pekerja kontraktor PGE, mahasiswa peneliti geotermal, dan wisatawan wisata kawah.
           </p>
         </div>
-        <div>
+        <div class="feat-col-right">
           <div class="feat-col-title">Bagaimana Cara Kerjanya (Alur Transaksi):</div>
           <p class="feat-desc">
             Pencari hunian dapat melihat foto kamar asli, fasilitas (air panas, Wi-Fi, dapur), lokasi GPS presisi, dan ketersediaan kamar. Pengguna dapat memesan langsung secara transparan, chat dengan pemilik hunian, dan membayar deposit sewa via sistem terverifikasi.
@@ -473,13 +493,13 @@ const htmlContent = `<!DOCTYPE html>
         <span class="feat-badge badge-mob">TARIF HEMAT MULAI 1RB • DRIVER TERLATIH</span>
       </div>
       <div class="feat-grid">
-        <div>
+        <div class="feat-col-left">
           <div class="feat-col-title">Isi & Objek Layanan:</div>
           <p class="feat-desc">
             Layanan transportasi ojek roda dua berbasis aplikasi yang menghubungkan warga desa binaan, pekerja area PLTP Kamojang, dan pelancong dengan pengemudi lokal terlatih yang menguasai medan perbukitan.
           </p>
         </div>
-        <div>
+        <div class="feat-col-right">
           <div class="feat-col-title">Bagaimana Cara Kerjanya (Alur Transaksi):</div>
           <p class="feat-desc">
             Penumpang menentukan titik jemput dan titik tujuan di peta. Sistem mencocokkan driver terdekat secara otomatis, menampilkan estimasi tarif pasti di muka (tanpa markup liar), navigasi rute aman, dan fitur live chat terintegrasi.
@@ -508,13 +528,13 @@ const htmlContent = `<!DOCTYPE html>
         <span class="feat-badge badge-mob">TARIF MULAI 5RB • ON-DEMAND COURIER</span>
       </div>
       <div class="feat-grid">
-        <div>
+        <div class="feat-col-left">
           <div class="feat-col-title">Isi & Objek Layanan:</div>
           <p class="feat-desc">
             Layanan ekspedisi dan kurir kilat on-demand dalam area Kamojang, Ibun, Paseh, hingga Garut Kota untuk pengiriman dokumen kerja, paket belanja UMKM, suku cadang, dan bahan baku pertanian antar-lokasi.
           </p>
         </div>
-        <div>
+        <div class="feat-col-right">
           <div class="feat-col-title">Bagaimana Cara Kerjanya (Alur Transaksi):</div>
           <p class="feat-desc">
             Pengirim memasukkan rincian paket, berat, kontak penerima, dan lokasi serah terima. Kurir terdekat menjemput barang di titik asal dan langsung mengantarkannya tanpa transit ke alamat tujuan dengan bukti tanda terima digital (foto serah terima).
@@ -530,13 +550,13 @@ const htmlContent = `<!DOCTYPE html>
         <span class="feat-badge" style="background: #E0F2FE; color: #0369A1; border: 1px solid #BAE6FD;">HIGIENIS & BERSIH • KILOAN & SATUAN</span>
       </div>
       <div class="feat-grid">
-        <div>
+        <div class="feat-col-left">
           <div class="feat-col-title">Isi & Objek Layanan:</div>
           <p class="feat-desc">
             Solusi perawatan pakaian bersih sehari-hari untuk pekerja operasional PGE (pakaian kerja wearpack, seragam) dan masyarakat umum yang bekerja sama dengan jaringan pengusaha laundry lokal sekitar Kamojang.
           </p>
         </div>
-        <div>
+        <div class="feat-col-right">
           <div class="feat-col-title">Bagaimana Cara Kerjanya (Alur Transaksi):</div>
           <p class="feat-desc">
             Pelanggan memilih jenis paket cuci (reguler kiloan, cuci setrika, express, selimut/sepatu). Mitra laundry menjemput cucian kotor ke lokasi, menimbang secara jujur di aplikasi, mencuci hingga wangi, dan mengantarkannya kembali rapi terbungkus.
