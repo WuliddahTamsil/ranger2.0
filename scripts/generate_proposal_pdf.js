@@ -2,6 +2,12 @@ const fs = require("fs");
 const path = require("path");
 const { execSync } = require("child_process");
 
+const logoPath = path.join(__dirname, "..", "assets", "logo.png");
+let logoBase64 = "";
+if (fs.existsSync(logoPath)) {
+  logoBase64 = `data:image/png;base64,${fs.readFileSync(logoPath).toString("base64")}`;
+}
+
 const htmlContent = `<!DOCTYPE html>
 <html lang="id">
 <head>
@@ -49,6 +55,9 @@ const htmlContent = `<!DOCTYPE html>
       margin-bottom: 8px;
     }
     .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
       font-size: 8.5pt;
       color: #475569;
       font-weight: 700;
@@ -56,10 +65,17 @@ const htmlContent = `<!DOCTYPE html>
     .header-left strong {
       color: #0D7A53;
     }
+    .header-logo {
+      height: 32px;
+      width: 32px;
+      object-fit: contain;
+      border-radius: 6px;
+    }
     .header-right {
       font-size: 8.5pt;
       color: #64748B;
       font-weight: 600;
+      text-align: right;
     }
 
     /* Main Title */
@@ -282,10 +298,13 @@ const htmlContent = `<!DOCTYPE html>
 
   <!-- ==================== LEMBAR 1 ==================== -->
   <div class="page">
-    <!-- Header Simpel: Tanggal & Untuk PGE -->
+    <!-- Header Simpel: Tanggal & Untuk PGE Kamojang + Logo -->
     <div class="simple-header">
       <div class="header-left">
-        UNTUK: <strong>PT PERTAMINA GEOTHERMAL ENERGY TBK (PGE)</strong>
+        ${logoBase64 ? `<img src="${logoBase64}" class="header-logo" alt="Logo GEOVERSE">` : ""}
+        <div>
+          UNTUK: <strong>PT PERTAMINA GEOTHERMAL ENERGY TBK (PGE) Kamojang</strong>
+        </div>
       </div>
       <div class="header-right">
         Tanggal: 30 November 2026
@@ -302,7 +321,7 @@ const htmlContent = `<!DOCTYPE html>
     <div class="identity-strip">
       <div class="identity-col">
         <div class="identity-label">Untuk:</div>
-        <div class="identity-val">PT Pertamina Geothermal Energy Tbk (PGE)</div>
+        <div class="identity-val">PT Pertamina Geothermal Energy Tbk (PGE) Kamojang</div>
       </div>
       <div class="identity-col">
         <div class="identity-label">Dari:</div>
@@ -398,7 +417,10 @@ const htmlContent = `<!DOCTYPE html>
   <div class="page">
     <div class="simple-header">
       <div class="header-left">
-        UNTUK: <strong>PT PERTAMINA GEOTHERMAL ENERGY TBK (PGE)</strong>
+        ${logoBase64 ? `<img src="${logoBase64}" class="header-logo" alt="Logo GEOVERSE">` : ""}
+        <div>
+          UNTUK: <strong>PT PERTAMINA GEOTHERMAL ENERGY TBK (PGE) Kamojang</strong>
+        </div>
       </div>
       <div class="header-right">
         Tanggal: 30 November 2026
