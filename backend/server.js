@@ -5,6 +5,7 @@ const cors = require("cors");
 const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
 const path = require("path");
+const fs = require("fs");
 const { Server } = require("socket.io");
 const connectDB = require("./config/db");
 const { verifyAccessToken } = require("./middleware/authMiddleware");
@@ -39,6 +40,7 @@ app.use(
   helmet({
     contentSecurityPolicy: false,
     crossOriginEmbedderPolicy: false,
+    crossOriginResourcePolicy: { policy: "cross-origin" },
   })
 );
 
@@ -90,8 +92,45 @@ app.use("/api/auth/reset-password", authLimiter);
 app.use("/api/upload", uploadLimiter);
 app.use("/api/payments", paymentLimiter);
 
-// Serve static uploads
-app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+// Serve static uploads with cross-origin headers & automatic MIME detection
+app.use(
+  "/uploads",
+  (req, res, next) => {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    next();
+  },
+  express.static(path.join(__dirname, "uploads"), {
+    setHeaders: (res, filePath) => {
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+      const ext = path.extname(filePath).toLowerCase();
+      if (!ext || ext === "") {
+        try {
+          const buffer = Buffer.alloc(12);
+          const fd = fs.openSync(filePath, "r");
+          fs.readSync(fd, buffer, 0, 12, 0);
+          fs.closeSync(fd);
+          if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+            res.setHeader("Content-Type", "image/jpeg");
+          } else if (buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47) {
+            res.setHeader("Content-Type", "image/png");
+          } else if (buffer[0] === 0x47 && buffer[1] === 0x49 && buffer[2] === 0x46) {
+            res.setHeader("Content-Type", "image/gif");
+          } else if (buffer[0] === 0x25 && buffer[1] === 0x50 && buffer[2] === 0x44 && buffer[3] === 0x46) {
+            res.setHeader("Content-Type", "application/pdf");
+          } else if (buffer.toString("ascii", 0, 4) === "RIFF" && buffer.toString("ascii", 8, 12) === "WEBP") {
+            res.setHeader("Content-Type", "image/webp");
+          } else {
+            res.setHeader("Content-Type", "image/jpeg");
+          }
+        } catch (e) {
+          res.setHeader("Content-Type", "image/jpeg");
+        }
+      }
+    },
+  })
+);
 
 // Attach Socket.io & Host URL to req
 app.use((req, res, next) => {

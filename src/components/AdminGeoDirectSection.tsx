@@ -20,6 +20,7 @@ import {
   Modal,
   Switch,
   Platform,
+  Linking,
 } from "react-native";
 import {
   Flame,
@@ -48,7 +49,17 @@ import {
   X,
   Check,
   Info,
+  Camera,
+  Image as ImageIcon,
+  Upload,
+  Star,
 } from "lucide-react-native";
+import * as ImagePicker from "expo-image-picker";
+import { uploadFileToBackend, API_BASE_URL } from "../services/api";
+import {
+  resolveGeoDirectPhotoSource,
+  DRYHOUSE_PHOTOS,
+} from "../screens/customer/geo_direct/geoDirectAssets";
 import {
   fetchAdminGeoStats,
   fetchAdminGeoBookings,
@@ -138,6 +149,30 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
   // Modals
   const [selectedBookingForDetail, setSelectedBookingForDetail] = useState<GeoDirectBooking | null>(null);
   const [selectedBookingForInvoice, setSelectedBookingForInvoice] = useState<GeoDirectBooking | null>(null);
+  const [previewProofModalUrl, setPreviewProofModalUrl] = useState<string | null>(null);
+
+  // Helper to reliably resolve payment proof image URL across devices & platforms
+  const resolvePaymentProofUrl = (rawUrl?: string): string => {
+    if (!rawUrl) return "";
+    let url = rawUrl.trim();
+    if (url.startsWith("data:")) return url;
+
+    const apiHost = (API_BASE_URL || "").replace(/\/api\/?$/, "");
+
+    if (url.includes("localhost:5000") || url.includes("127.0.0.1:5000")) {
+      if (Platform.OS === "android") {
+        url = url.replace(/localhost|127\.0\.0\.1/, "10.0.2.2");
+      } else if (apiHost && !apiHost.includes("localhost") && !apiHost.includes("127.0.0.1")) {
+        url = url.replace(/http:\/\/(localhost|127\.0\.0\.1):5000/, apiHost);
+      }
+    }
+
+    if (url.startsWith("/")) {
+      url = `${apiHost || "http://localhost:5000"}${url}`;
+    }
+
+    return url;
+  };
 
   // Equipment Form Modal
   const [isEquipModalOpen, setIsEquipModalOpen] = useState(false);
@@ -159,6 +194,16 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
   const [formMaintenanceNote, setFormMaintenanceNote] = useState("");
   const [formBlackoutDates, setFormBlackoutDates] = useState("");
   const [formImgUrl, setFormImgUrl] = useState("");
+  const [formGalleryList, setFormGalleryList] = useState<string[]>([]);
+  const [uploadingGallery, setUploadingGallery] = useState(false);
+  const [uploadProgressText, setUploadProgressText] = useState("");
+  const [formPatentNumber, setFormPatentNumber] = useState("IDS000008612");
+  const [formFeature1Title, setFormFeature1Title] = useState("Suhu Terkontrol");
+  const [formFeature1Desc, setFormFeature1Desc] = useState("Suhu konstan 40–50°C tanpa risiko kegosongan");
+  const [formFeature2Title, setFormFeature2Title] = useState("Bebas Cuaca");
+  const [formFeature2Desc, setFormFeature2Desc] = useState("Terlindung dari hujan, debu, & over-fermentasi");
+  const [formFeature3Title, setFormFeature3Title] = useState("Mutu Specialty");
+  const [formFeature3Desc, setFormFeature3Desc] = useState("Meningkatkan cup quality dan keseragaman green bean");
   const [formIsAvailable, setFormIsAvailable] = useState(true);
   const [formIsActive, setFormIsActive] = useState(true);
   const [savingEquip, setSavingEquip] = useState(false);
@@ -220,6 +265,8 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
           ? parseFloat(cleanMoisture)
           : undefined;
 
+      const isFinishing = dryingStageInput === "COMPLETED";
+
       const updated = await adminUpdateDryingProgress(bookingId, {
         stage: dryingStageInput,
         finalWeightKg: parsedWeight,
@@ -228,19 +275,31 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
       });
 
       if (updated && updated._id) {
-        setSelectedBookingForDetail(updated);
+        setSelectedBookingForDetail({
+          ...updated,
+          bookingStatus: isFinishing ? "COMPLETED" : updated.bookingStatus,
+        });
       } else if (updated) {
         setSelectedBookingForDetail((prev) =>
           prev
             ? {
               ...prev,
+              bookingStatus: isFinishing ? "COMPLETED" : prev.bookingStatus,
               dryingProgress: (updated as any).dryingProgress || (updated as any),
             }
             : null
         );
       }
 
-      Alert.alert("Sukses! 🍃", "Progres operasional dan hasil pengeringan berhasil diperbarui.");
+      if (isFinishing) {
+        setBookingStatusFilter("COMPLETED");
+        Alert.alert(
+          "Transaksi Selesai! 🎉",
+          "Progres pengeringan selesai! Status pesanan kini telah diperbarui menjadi SELESAI dan otomatis tersimpan di Tab 'Selesai'."
+        );
+      } else {
+        Alert.alert("Sukses! 🍃", "Progres operasional dan hasil pengeringan berhasil diperbarui.");
+      }
       refreshAll();
     } catch (err: any) {
       Alert.alert("Gagal", err.message || "Gagal memperbarui progres pengeringan.");
@@ -328,6 +387,146 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
     return () => clearInterval(timer);
   }, [refreshAll]);
 
+  // Media Gallery Picker & Uploader
+  const handlePickGalleryImages = async () => {
+    try {
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== "granted") {
+        Alert.alert("Izin Akses", "Izin akses galeri foto diperlukan untuk memilih foto fasilitas.");
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsMultipleSelection: true,
+        selectionLimit: 10,
+        quality: 0.8,
+        base64: true,
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        setUploadingGallery(true);
+        setUploadProgressText(`Mengunggah ${result.assets.length} foto dari galeri...`);
+
+        const newlyUploaded: string[] = [];
+        for (let i = 0; i < result.assets.length; i++) {
+          const asset = result.assets[i];
+          setUploadProgressText(`Mengunggah foto ${i + 1} dari ${result.assets.length}...`);
+          try {
+            const res = await uploadFileToBackend(
+              asset.uri,
+              asset.fileName || `geodirect_${Date.now()}_${i}.jpg`,
+              asset.mimeType || "image/jpeg",
+              asset.base64 || undefined
+            );
+            const cloudUrl = res?.data?.url || res?.url;
+            if (cloudUrl) {
+              newlyUploaded.push(cloudUrl);
+            } else {
+              const fallbackUri = asset.base64
+                ? `data:${asset.mimeType || "image/jpeg"};base64,${asset.base64}`
+                : asset.uri;
+              newlyUploaded.push(fallbackUri);
+            }
+          } catch (uploadErr) {
+            console.warn("Upload note, using local fallback:", uploadErr);
+            const fallbackUri = asset.base64
+              ? `data:${asset.mimeType || "image/jpeg"};base64,${asset.base64}`
+              : asset.uri;
+            newlyUploaded.push(fallbackUri);
+          }
+        }
+
+        setFormGalleryList((prev) => [...prev, ...newlyUploaded]);
+        if (!formImgUrl && newlyUploaded.length > 0) {
+          setFormImgUrl(newlyUploaded[0]);
+        }
+        setUploadingGallery(false);
+        setUploadProgressText("");
+      }
+    } catch (err: any) {
+      console.warn("Error picking gallery:", err);
+      Alert.alert("Gagal Memilih Foto", err?.message || "Terjadi kesalahan saat membuka galeri.");
+      setUploadingGallery(false);
+      setUploadProgressText("");
+    }
+  };
+
+  const handlePickCameraPhoto = async () => {
+    try {
+      const { status } = await ImagePicker.requestCameraPermissionsAsync();
+      if (status !== "granted") {
+        Alert.alert("Izin Akses", "Izin kamera diperlukan untuk mengambil foto fasilitas langsung.");
+        return;
+      }
+
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ["images"],
+        quality: 0.8,
+        base64: true,
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        setUploadingGallery(true);
+        setUploadProgressText("Mengunggah foto hasil kamera...");
+        const asset = result.assets[0];
+        try {
+          const res = await uploadFileToBackend(
+            asset.uri,
+            asset.fileName || `geodirect_cam_${Date.now()}.jpg`,
+            asset.mimeType || "image/jpeg",
+            asset.base64 || undefined
+          );
+          const cloudUrl = res?.data?.url || res?.url;
+          const finalPhoto =
+            cloudUrl ||
+            (asset.base64 ? `data:${asset.mimeType || "image/jpeg"};base64,${asset.base64}` : asset.uri);
+          setFormGalleryList((prev) => [...prev, finalPhoto]);
+          if (!formImgUrl) setFormImgUrl(finalPhoto);
+        } catch (err) {
+          const fallbackUri = asset.base64
+            ? `data:${asset.mimeType || "image/jpeg"};base64,${asset.base64}`
+            : asset.uri;
+          setFormGalleryList((prev) => [...prev, fallbackUri]);
+          if (!formImgUrl) setFormImgUrl(fallbackUri);
+        } finally {
+          setUploadingGallery(false);
+          setUploadProgressText("");
+        }
+      }
+    } catch (err: any) {
+      Alert.alert("Gagal Membuka Kamera", err?.message || "Terjadi kesalahan.");
+      setUploadingGallery(false);
+      setUploadProgressText("");
+    }
+  };
+
+  const handleRemoveGalleryImage = (idxToRemove: number) => {
+    setFormGalleryList((prev) => {
+      const updated = prev.filter((_, idx) => idx !== idxToRemove);
+      if (prev[idxToRemove] === formImgUrl) {
+        setFormImgUrl(updated[0] || "");
+      }
+      return updated;
+    });
+  };
+
+  const handleSetMainPhoto = (imgUri: string) => {
+    setFormImgUrl(imgUri);
+  };
+
+  const handleResetToOfficialCoEPhotos = () => {
+    setFormGalleryList([
+      "/uploads/geo_direct/dryhouse_main.jpg",
+      "/uploads/geo_direct/dryhouse_meja_pengering.jpg",
+      "/uploads/geo_direct/dryhouse_operator.jpg",
+      "/uploads/geo_direct/dryhouse_pipa_geothermal.jpg",
+      "/uploads/geo_direct/dryhouse_paten_info.jpg",
+    ]);
+    setFormImgUrl("/uploads/geo_direct/dryhouse_main.jpg");
+    Alert.alert("Berhasil", "Galeri foto direset ke 5 foto resmi fasilitas PGE Center of Excellence.");
+  };
+
   // Open Add/Edit Equipment
   const openEquipmentModal = (item?: GeoDirectEquipment) => {
     if (item) {
@@ -349,7 +548,34 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
       setFormMaintenanceNote(item.maintenanceNote || "");
       setFormBlackoutDates(Array.isArray(item.blackoutDates) ? item.blackoutDates.join(", ") : "");
       setFormImgUrl(item.imageUrl || "");
-      setFormIsAvailable(item.isAvailable !== false);
+      setFormGalleryList(
+        Array.isArray(item.galleryImages) && item.galleryImages.length > 0
+          ? item.galleryImages
+          : [
+              "/uploads/geo_direct/dryhouse_main.jpg",
+              "/uploads/geo_direct/dryhouse_meja_pengering.jpg",
+              "/uploads/geo_direct/dryhouse_operator.jpg",
+              "/uploads/geo_direct/dryhouse_pipa_geothermal.jpg",
+              "/uploads/geo_direct/dryhouse_paten_info.jpg",
+            ]
+      );
+      setFormPatentNumber(item.patentNumber || "IDS000008612");
+      if (item.features && item.features.length >= 3) {
+        setFormFeature1Title(item.features[0]?.title || "Suhu Terkontrol");
+        setFormFeature1Desc(item.features[0]?.desc || "Suhu konstan 40–50°C tanpa risiko kegosongan");
+        setFormFeature2Title(item.features[1]?.title || "Bebas Cuaca");
+        setFormFeature2Desc(item.features[1]?.desc || "Terlindung dari hujan, debu, & over-fermentasi");
+        setFormFeature3Title(item.features[2]?.title || "Mutu Specialty");
+        setFormFeature3Desc(item.features[2]?.desc || "Meningkatkan cup quality dan keseragaman green bean");
+      } else {
+        setFormFeature1Title("Suhu Terkontrol");
+        setFormFeature1Desc("Suhu konstan 40–50°C tanpa risiko kegosongan");
+        setFormFeature2Title("Bebas Cuaca");
+        setFormFeature2Desc("Terlindung dari hujan, debu, & over-fermentasi");
+        setFormFeature3Title("Mutu Specialty");
+        setFormFeature3Desc("Meningkatkan cup quality dan keseragaman green bean");
+      }
+      setFormIsAvailable(item.isAvailable === true && item.comingSoon !== true);
       setFormIsActive(item.isActive !== false);
     } else {
       setEditingEquipId(null);
@@ -369,7 +595,21 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
       setFormSystemStatus("OPERATIONAL");
       setFormMaintenanceNote("");
       setFormBlackoutDates("");
-      setFormImgUrl("");
+      setFormImgUrl("/uploads/geo_direct/dryhouse_main.jpg");
+      setFormGalleryList([
+        "/uploads/geo_direct/dryhouse_main.jpg",
+        "/uploads/geo_direct/dryhouse_meja_pengering.jpg",
+        "/uploads/geo_direct/dryhouse_operator.jpg",
+        "/uploads/geo_direct/dryhouse_pipa_geothermal.jpg",
+        "/uploads/geo_direct/dryhouse_paten_info.jpg",
+      ]);
+      setFormPatentNumber("IDS000008612");
+      setFormFeature1Title("Suhu Terkontrol");
+      setFormFeature1Desc("Suhu konstan 40–50°C tanpa risiko kegosongan");
+      setFormFeature2Title("Bebas Cuaca");
+      setFormFeature2Desc("Terlindung dari hujan, debu, & over-fermentasi");
+      setFormFeature3Title("Mutu Specialty");
+      setFormFeature3Desc("Meningkatkan cup quality dan keseragaman green bean");
       setFormIsAvailable(true);
       setFormIsActive(true);
     }
@@ -404,8 +644,28 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
           .split(",")
           .map((s) => s.trim())
           .filter((s) => s.length > 0),
-        imageUrl: formImgUrl.trim(),
+        imageUrl: formImgUrl.trim() || formGalleryList[0] || "/uploads/geo_direct/dryhouse_main.jpg",
+        galleryImages: formGalleryList.filter(Boolean),
+        patentNumber: formPatentNumber.trim() || "IDS000008612",
+        features: [
+          {
+            title: formFeature1Title.trim() || "Suhu Terkontrol",
+            desc: formFeature1Desc.trim() || "Suhu konstan 40–50°C tanpa risiko kegosongan",
+            icon: "thermometer",
+          },
+          {
+            title: formFeature2Title.trim() || "Bebas Cuaca",
+            desc: formFeature2Desc.trim() || "Terlindung dari hujan, debu, & over-fermentasi",
+            icon: "sun",
+          },
+          {
+            title: formFeature3Title.trim() || "Mutu Specialty",
+            desc: formFeature3Desc.trim() || "Meningkatkan cup quality dan keseragaman green bean",
+            icon: "sparkles",
+          },
+        ],
         isAvailable: formIsAvailable,
+        comingSoon: !formIsAvailable,
         isActive: formIsActive,
       };
 
@@ -609,60 +869,84 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
           <View style={styles.headerIconWrap}>
             <Flame size={20} color="#0D7A53" />
           </View>
-          <View>
-            <Text style={styles.headerTitle}>Manajemen Geo Direct Use</Text>
-            <Text style={styles.headerSubtitle}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.headerTitle} numberOfLines={1}>Manajemen Geo Direct Use</Text>
+            <Text style={styles.headerSubtitle} numberOfLines={1}>
               Penyewaan Alat PGE Center of Excellence Area Kamojang
             </Text>
           </View>
         </View>
 
         <TouchableOpacity onPress={refreshAll} style={styles.refreshBtn} activeOpacity={0.75}>
-          <RefreshCw size={14} color="#0D7A53" />
+          <RefreshCw size={13} color="#0D7A53" />
           <Text style={styles.refreshBtnText}>Perbarui</Text>
         </TouchableOpacity>
       </View>
 
       {/* Sub-Tabs Navigator */}
-      <View style={styles.subTabsRow}>
-        {[
-          { key: "OVERVIEW", label: "Statistik", icon: TrendingUp },
-          { key: "EQUIPMENT", label: "Katalog Alat", icon: Layers },
-          {
-            key: "BOOKINGS",
-            label: pendingReviewCount > 0 ? `Pengajuan & Approval (${pendingReviewCount})` : "Pengajuan & Approval",
-            icon: FileText,
-            hasBadge: pendingReviewCount > 0,
-          },
-          { key: "PAYMENT_CONFIG", label: "Metode Bayar", icon: QrCode },
-          { key: "DP_LEDGER", label: "Ledger Saldo DP", icon: Coins },
-        ].map((tab) => {
-          const Icon = tab.icon;
-          const active = subTab === tab.key;
-          return (
-            <TouchableOpacity
-              key={tab.key}
-              style={[
-                styles.subTabBtn,
-                active && styles.subTabBtnActive,
-                tab.hasBadge && !active && { borderColor: "#F59E0B", backgroundColor: "#FFFBEB" },
-              ]}
-              onPress={() => setSubTab(tab.key as any)}
-              activeOpacity={0.8}
-            >
-              <Icon size={14} color={active ? "#0D7A53" : tab.hasBadge ? "#B45309" : "#64748B"} />
-              <Text
+      <View style={{ backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "#E2E8F0" }}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.subTabsRow}
+        >
+          {[
+            { key: "OVERVIEW", label: "Statistik", icon: TrendingUp },
+            { key: "EQUIPMENT", label: "Katalog Alat", icon: Layers },
+            {
+              key: "BOOKINGS",
+              label: pendingReviewCount > 0 ? `Pengajuan & Transaksi (${pendingReviewCount})` : "Pengajuan & Transaksi",
+              icon: FileText,
+              hasBadge: pendingReviewCount > 0,
+            },
+            {
+              key: "COMPLETED_TAB",
+              label: `Transaksi Selesai (${stats?.completedCount ?? bookings.filter((b) => b.bookingStatus === "COMPLETED").length})`,
+              icon: CheckCircle2,
+            },
+            { key: "PAYMENT_CONFIG", label: "Metode Bayar", icon: QrCode },
+            { key: "DP_LEDGER", label: "Ledger Saldo DP", icon: Coins },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active =
+              tab.key === "COMPLETED_TAB"
+                ? subTab === "BOOKINGS" && bookingStatusFilter === "COMPLETED"
+                : subTab === tab.key && !(tab.key === "BOOKINGS" && bookingStatusFilter === "COMPLETED");
+            return (
+              <TouchableOpacity
+                key={tab.key}
                 style={[
-                  styles.subTabBtnText,
-                  active && styles.subTabBtnTextActive,
-                  tab.hasBadge && !active && { color: "#B45309", fontWeight: "700" },
+                  styles.subTabBtn,
+                  active && styles.subTabBtnActive,
+                  tab.hasBadge && !active && { borderColor: "#F59E0B", backgroundColor: "#FFFBEB" },
                 ]}
+                onPress={() => {
+                  if (tab.key === "COMPLETED_TAB") {
+                    setBookingStatusFilter("COMPLETED");
+                    setSubTab("BOOKINGS");
+                  } else {
+                    if (tab.key === "BOOKINGS" && bookingStatusFilter === "COMPLETED") {
+                      setBookingStatusFilter("ALL");
+                    }
+                    setSubTab(tab.key as any);
+                  }
+                }}
+                activeOpacity={0.8}
               >
-                {tab.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
+                <Icon size={14} color={active ? "#0D7A53" : tab.hasBadge ? "#B45309" : "#64748B"} />
+                <Text
+                  style={[
+                    styles.subTabBtnText,
+                    active && styles.subTabBtnTextActive,
+                    tab.hasBadge && !active && { color: "#B45309", fontWeight: "700" },
+                  ]}
+                >
+                  {tab.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
       </View>
 
       {loading && (
@@ -674,7 +958,7 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
 
       {/* SUB-TAB 1: OVERVIEW */}
       {subTab === "OVERVIEW" && (
-        <ScrollView style={styles.tabContent} contentContainerStyle={styles.tabContentInner}>
+        <View style={styles.tabContentInner}>
           {/* Key Metric Cards */}
           <View style={styles.statsGrid}>
             <TouchableOpacity
@@ -684,7 +968,7 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
             >
               <Text style={styles.statLabel}>Total Alat CoE</Text>
               <Text style={styles.statVal}>{stats?.totalEquipments || equipments.length}</Text>
-              <Text style={styles.statSub}>Placeholder & Aktif →</Text>
+              <Text style={styles.statSub} numberOfLines={1}>Placeholder & Aktif →</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -697,7 +981,7 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
             >
               <Text style={styles.statLabel}>Total Pengajuan</Text>
               <Text style={styles.statVal}>{stats?.totalBookings ?? bookings.length}</Text>
-              <Text style={styles.statSub}>Seluruh Transaksi →</Text>
+              <Text style={styles.statSub} numberOfLines={1}>Seluruh Transaksi →</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -719,8 +1003,8 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
               <Text style={[styles.statVal, { color: "#B45309" }]}>
                 {stats?.paymentReviewCount ?? pendingReviewCount}
               </Text>
-              <Text style={[styles.statSub, { color: "#B45309", fontWeight: "700" }]}>
-                {pendingReviewCount > 0 ? "⚡ Perlu Verifikasi Segera →" : "Perlu Verifikasi Bukti"}
+              <Text style={[styles.statSub, { color: "#B45309", fontWeight: "700" }]} numberOfLines={1}>
+                {pendingReviewCount > 0 ? "Verifikasi Sekarang →" : "Perlu Verifikasi Bukti"}
               </Text>
             </TouchableOpacity>
 
@@ -736,7 +1020,7 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
               <Text style={[styles.statVal, { color: "#1D4ED8" }]}>
                 {stats?.waitingApprovalCount || 0}
               </Text>
-              <Text style={[styles.statSub, { color: "#1D4ED8" }]}>DP Terverifikasi →</Text>
+              <Text style={[styles.statSub, { color: "#1D4ED8" }]} numberOfLines={1}>DP Terverifikasi →</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -751,7 +1035,22 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
               <Text style={[styles.statVal, { color: "#15803D" }]}>
                 {stats?.approvedCount || 0}
               </Text>
-              <Text style={[styles.statSub, { color: "#15803D" }]}>Nota Diterbitkan →</Text>
+              <Text style={[styles.statSub, { color: "#15803D" }]} numberOfLines={1}>Nota Diterbitkan →</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.statCard, { backgroundColor: "#ECFDF5", borderColor: "#6EE7B7" }]}
+              onPress={() => {
+                setBookingStatusFilter("COMPLETED");
+                setSubTab("BOOKINGS");
+              }}
+              activeOpacity={0.75}
+            >
+              <Text style={[styles.statLabel, { color: "#065F46" }]}>Selesai (Completed)</Text>
+              <Text style={[styles.statVal, { color: "#059669" }]}>
+                {stats?.completedCount ?? bookings.filter((b) => b.bookingStatus === "COMPLETED").length}
+              </Text>
+              <Text style={[styles.statSub, { color: "#059669" }]} numberOfLines={1}>Pengeringan Selesai →</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -766,7 +1065,7 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
               <Text style={[styles.statVal, { color: "#DC2626" }]}>
                 {stats?.rejectedCount || 0}
               </Text>
-              <Text style={[styles.statSub, { color: "#DC2626" }]}>DP Disimpan di Ledger →</Text>
+              <Text style={[styles.statSub, { color: "#DC2626" }]} numberOfLines={1}>DP di Ledger →</Text>
             </TouchableOpacity>
           </View>
 
@@ -784,7 +1083,7 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
             >
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 6 }}>
                 <Clock size={16} color="#B45309" />
-                <Text style={{ fontSize: 14, fontWeight: "700", color: "#92400E" }}>
+                <Text style={{ fontSize: 14, fontWeight: "700", color: "#92400E", flex: 1 }}>
                   Ada {pendingReviewCount} Pembayaran DP Menunggu Verifikasi Admin
                 </Text>
               </View>
@@ -794,8 +1093,8 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
               <TouchableOpacity
                 style={{
                   backgroundColor: "#0D7A53",
-                  borderRadius: 8,
-                  paddingVertical: 10,
+                  borderRadius: 10,
+                  paddingVertical: 11,
                   paddingHorizontal: 14,
                   flexDirection: "row",
                   alignItems: "center",
@@ -808,9 +1107,9 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
                 }}
                 activeOpacity={0.8}
               >
-                <CheckCircle2 size={15} color="#FFFFFF" />
+                <CheckCircle2 size={16} color="#FFFFFF" />
                 <Text style={{ color: "#FFFFFF", fontSize: 13, fontWeight: "700" }}>
-                  Buka Tab Pengajuan & Approval Sekarang
+                  Buka & Verifikasi Bukti Pembayaran DP ({pendingReviewCount})
                 </Text>
               </TouchableOpacity>
             </View>
@@ -844,12 +1143,12 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
               melainkan tersimpan di tab "Ledger Saldo DP" untuk digunakan saat customer mengajukan revisi.
             </Text>
           </View>
-        </ScrollView>
+        </View>
       )}
 
       {/* SUB-TAB 2: EQUIPMENT MANAGEMENT */}
       {subTab === "EQUIPMENT" && (
-        <ScrollView style={styles.tabContent} contentContainerStyle={styles.tabContentInner}>
+        <View style={styles.tabContentInner}>
           <View style={styles.actionHeaderRow}>
             <Text style={styles.actionHeaderTitle}>Daftar Alat CoE ({equipments.length})</Text>
             <TouchableOpacity style={styles.btnAdd} onPress={() => openEquipmentModal()} activeOpacity={0.8}>
@@ -861,52 +1160,121 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
           <View style={styles.tableCard}>
             {equipments.map((eq) => (
               <View key={eq._id} style={styles.equipRow}>
-                <View style={styles.equipInfoCol}>
-                  <View style={styles.equipCodeBadge}>
-                    <Text style={styles.equipCodeBadgeText}>{eq.code}</Text>
-                  </View>
-                  <View style={{ flex: 1, marginLeft: 10 }}>
-                    <Text style={styles.equipName}>{eq.name}</Text>
-                    <Text style={styles.equipSub} numberOfLines={1}>
-                      {eq.description}
-                    </Text>
-                    <View style={styles.equipMetaRow}>
-                      <Text style={styles.equipMetaPrice}>
-                        {eq.basePrice > 0 ? `${rp(eq.basePrice)}/${eq.pricingUnit}` : "Harga: Menunggu PGE"}
-                      </Text>
-                      <Text style={styles.equipMetaDp}>DP: {eq.dpPercentage}%</Text>
-                      <Text style={[styles.equipMetaStatus, { color: eq.isAvailable ? "#16A34A" : "#DC2626" }]}>
-                        {eq.isAvailable ? "Tersedia" : "Digunakan"}
-                      </Text>
+                {/* Top Section: Thumb + Titles + Action Buttons */}
+                <View style={styles.equipTopRow}>
+                  {/* Consistent Thumbnail Box */}
+                  <View style={styles.equipThumbBox}>
+                    {eq.imageUrl || eq.facilityType === "DRYHOUSE" || eq.code === "EQ-01" ? (
+                      <Image
+                        source={resolveGeoDirectPhotoSource(
+                          eq.imageUrl || (eq.facilityType === "DRYHOUSE" || eq.code === "EQ-01" ? "/uploads/geo_direct/dryhouse_main.jpg" : undefined)
+                        )}
+                        style={styles.equipThumbImg}
+                        resizeMode="cover"
+                      />
+                    ) : (
+                      <View style={styles.equipThumbFallback}>
+                        <Flame size={20} color="#0D7A53" />
+                      </View>
+                    )}
+                    <View style={styles.equipCodeBadgeOverlay}>
+                      <Text style={styles.equipCodeBadgeOverlayText}>{eq.code}</Text>
                     </View>
+                  </View>
+
+                  {/* Title, Status, Subtitle */}
+                  <View style={styles.equipInfoCol}>
+                    <View style={styles.equipTitleRow}>
+                      <Text style={styles.equipName} numberOfLines={1}>{eq.name}</Text>
+                      {(() => {
+                        const isAvail = eq.isAvailable === true && eq.comingSoon !== true;
+                        const isComing = eq.comingSoon === true;
+                        const isMaint = eq.systemStatus === "MAINTENANCE";
+                        const isOffline = eq.systemStatus === "OFFLINE";
+                        const bg = isAvail ? "#DCFCE7" : isComing || isMaint ? "#FEF3C7" : "#FEE2E2";
+                        const textColor = isAvail ? "#15803D" : isComing || isMaint ? "#B45309" : "#DC2626";
+                        const label = isAvail
+                          ? "Tersedia"
+                          : isComing
+                          ? "Coming Soon"
+                          : isMaint
+                          ? "Maintenance"
+                          : isOffline
+                          ? "Offline"
+                          : "Digunakan";
+
+                        return (
+                          <View style={[styles.equipStatusBadge, { backgroundColor: bg }]}>
+                            <Text style={[styles.equipStatusBadgeText, { color: textColor }]}>
+                              {label}
+                            </Text>
+                          </View>
+                        );
+                      })()}
+                    </View>
+                    <Text style={styles.equipSub} numberOfLines={1}>
+                      {eq.description || "Fasilitas pemanfaatan panas bumi PGE Kamojang"}
+                    </Text>
+                  </View>
+
+                  {/* Action Buttons: Edit & Delete */}
+                  <View style={styles.equipActions}>
+                    <TouchableOpacity
+                      style={styles.actionIconBtn}
+                      onPress={() => openEquipmentModal(eq)}
+                      activeOpacity={0.75}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Edit ${eq.name}`}
+                    >
+                      <Edit2 size={14} color="#0D7A53" />
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[styles.actionIconBtn, { backgroundColor: "#FEE2E2", borderColor: "#FECACA" }]}
+                      onPress={() => handleDeleteEquipment(eq._id, eq.name)}
+                      activeOpacity={0.75}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Hapus ${eq.name}`}
+                    >
+                      <Trash2 size={14} color="#DC2626" />
+                    </TouchableOpacity>
                   </View>
                 </View>
 
-                <View style={styles.equipActions}>
-                  <TouchableOpacity
-                    style={styles.actionIconBtn}
-                    onPress={() => openEquipmentModal(eq)}
-                    activeOpacity={0.75}
-                  >
-                    <Edit2 size={15} color="#0D7A53" />
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.actionIconBtn, { backgroundColor: "#FEE2E2" }]}
-                    onPress={() => handleDeleteEquipment(eq._id, eq.name)}
-                    activeOpacity={0.75}
-                  >
-                    <Trash2 size={15} color="#DC2626" />
-                  </TouchableOpacity>
+                {/* Subtle Divider between Top info and Bottom meta pills */}
+                <View style={styles.equipDivider} />
+
+                {/* Bottom Section: Clean horizontal meta pills */}
+                <View style={styles.equipMetaRow}>
+                  <View style={styles.metaPricePill}>
+                    <Text style={styles.metaPriceLabel}>Tarif:</Text>
+                    <Text style={styles.metaPriceVal}>
+                      {eq.basePrice > 0 ? `${rp(eq.basePrice)}/${eq.pricingUnit}` : "Menunggu PGE"}
+                    </Text>
+                  </View>
+
+                  <View style={styles.metaDpPill}>
+                    <Text style={styles.metaDpText}>DP: {eq.dpPercentage}%</Text>
+                  </View>
+
+                  <View style={styles.metaUnitPill}>
+                    <Text style={styles.metaUnitText}>{eq.totalUnits || 4} Unit Fasilitas</Text>
+                  </View>
+
+                  <View style={styles.metaCapPill}>
+                    <Text style={styles.metaCapText}>
+                      Max {(eq.maxBatchCapacityKg || 6000).toLocaleString("id-ID")} kg/batch
+                    </Text>
+                  </View>
                 </View>
               </View>
             ))}
           </View>
-        </ScrollView>
+        </View>
       )}
 
       {/* SUB-TAB 3: BOOKINGS & APPROVALS */}
       {subTab === "BOOKINGS" && (
-        <ScrollView style={styles.tabContent} contentContainerStyle={styles.tabContentInner}>
+        <View style={styles.tabContentInner}>
           {/* Search & Filter Bar */}
           <View style={styles.filterBar}>
             <View style={styles.searchBox}>
@@ -921,7 +1289,7 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
             </View>
 
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterPills}>
-              {["ALL", "WAITING_PAYMENT", "PAYMENT_REVIEW", "WAITING_APPROVAL", "APPROVED", "REJECTED"].map((st) => (
+              {["ALL", "WAITING_PAYMENT", "PAYMENT_REVIEW", "WAITING_APPROVAL", "APPROVED", "COMPLETED", "REJECTED"].map((st) => (
                 <TouchableOpacity
                   key={st}
                   style={[styles.filterPill, bookingStatusFilter === st && styles.filterPillActive]}
@@ -932,14 +1300,16 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
                     {st === "ALL"
                       ? "Semua"
                       : st === "WAITING_PAYMENT"
-                      ? "Menunggu DP"
-                      : st === "PAYMENT_REVIEW"
-                      ? "Verifikasi DP"
-                      : st === "WAITING_APPROVAL"
-                      ? "Siap Approve"
-                      : st === "APPROVED"
-                      ? "Disetujui & Operasional"
-                      : "Ditolak/Revisi"}
+                        ? "Menunggu DP"
+                        : st === "PAYMENT_REVIEW"
+                          ? "Verifikasi DP"
+                          : st === "WAITING_APPROVAL"
+                            ? "Siap Approve"
+                            : st === "APPROVED"
+                              ? "Operasional Pengeringan"
+                              : st === "COMPLETED"
+                                ? "Selesai ✅"
+                                : "Ditolak/Revisi"}
                   </Text>
                 </TouchableOpacity>
               ))}
@@ -963,33 +1333,40 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
                       </Text>
                     </View>
                     <View style={styles.tableBadges}>
-                      {b.bookingStatus === "APPROVED" && b.dryingProgress?.currentStage && (
-                        <View style={{ backgroundColor: "#ECFDF5", paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, borderWidth: 1, borderColor: "#A7F3D0" }}>
-                          <Text style={{ fontSize: 10, fontWeight: "700", color: "#065F46" }}>
-                            ♨️ {b.dryingProgress.currentStage === "WAITING_COFFEE_RECEIPT"
-                              ? "Penerimaan Kopi"
-                              : b.dryingProgress.currentStage === "DRYING_IN_PROGRESS"
-                              ? "Pengeringan Aktif"
-                              : b.dryingProgress.currentStage === "DRYING_COMPLETED"
-                              ? "Pengeringan Selesai"
-                              : b.dryingProgress.currentStage === "READY_FOR_PICKUP"
-                              ? "Siap Diambil"
-                              : b.dryingProgress.currentStage === "COMPLETED"
-                              ? "Selesai"
-                              : "Dikonfirmasi"}
-                          </Text>
+                      {b.bookingStatus === "COMPLETED" || b.dryingProgress?.currentStage === "COMPLETED" ? (
+                        <View style={{ backgroundColor: "#DCFCE7", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, borderWidth: 1, borderColor: "#86EFAC", flexDirection: "row", alignItems: "center", gap: 3 }}>
+                          <CheckCircle2 size={11} color="#15803D" />
+                          <Text style={{ fontSize: 10, fontWeight: "700", color: "#15803D" }}>Selesai</Text>
                         </View>
+                      ) : (
+                        b.bookingStatus === "APPROVED" && b.dryingProgress?.currentStage && (
+                          <View style={{ backgroundColor: "#ECFDF5", paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, borderWidth: 1, borderColor: "#A7F3D0" }}>
+                            <Text style={{ fontSize: 10, fontWeight: "700", color: "#065F46" }}>
+                              ♨️ {b.dryingProgress.currentStage === "WAITING_COFFEE_RECEIPT"
+                                ? "Penerimaan Kopi"
+                                : b.dryingProgress.currentStage === "DRYING_IN_PROGRESS"
+                                  ? "Pengeringan Aktif"
+                                  : b.dryingProgress.currentStage === "DRYING_COMPLETED"
+                                    ? "Pengeringan Selesai"
+                                    : b.dryingProgress.currentStage === "READY_FOR_PICKUP"
+                                      ? "Siap Diambil"
+                                      : "Dikonfirmasi"}
+                            </Text>
+                          </View>
+                        )
                       )}
                       <View
                         style={[
                           styles.tableStatusBadge,
                           {
                             backgroundColor:
-                              b.bookingStatus === "APPROVED"
+                              b.bookingStatus === "COMPLETED" || b.dryingProgress?.currentStage === "COMPLETED"
                                 ? "#DCFCE7"
-                                : b.bookingStatus === "REJECTED"
-                                  ? "#FEE2E2"
-                                  : "#FEF3C7",
+                                : b.bookingStatus === "APPROVED"
+                                  ? "#DCFCE7"
+                                  : b.bookingStatus === "REJECTED"
+                                    ? "#FEE2E2"
+                                    : "#FEF3C7",
                           },
                         ]}
                       >
@@ -998,15 +1375,17 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
                             styles.tableStatusBadgeText,
                             {
                               color:
-                                b.bookingStatus === "APPROVED"
+                                b.bookingStatus === "COMPLETED" || b.dryingProgress?.currentStage === "COMPLETED"
                                   ? "#15803D"
-                                  : b.bookingStatus === "REJECTED"
-                                    ? "#B91C1C"
-                                    : "#B45309",
+                                  : b.bookingStatus === "APPROVED"
+                                    ? "#15803D"
+                                    : b.bookingStatus === "REJECTED"
+                                      ? "#B91C1C"
+                                      : "#B45309",
                             },
                           ]}
                         >
-                          {b.bookingStatus}
+                          {b.bookingStatus === "COMPLETED" || b.dryingProgress?.currentStage === "COMPLETED" ? "SELESAI" : b.bookingStatus}
                         </Text>
                       </View>
                     </View>
@@ -1034,7 +1413,27 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
                       <Text style={styles.btnDetailSmallText}>Lihat Detail & Bukti</Text>
                     </TouchableOpacity>
 
-                    {b.bookingStatus === "APPROVED" ? (
+                    {b.bookingStatus === "COMPLETED" || b.dryingProgress?.currentStage === "COMPLETED" ? (
+                      <View style={{ flexDirection: "row", gap: 6 }}>
+                        <TouchableOpacity
+                          style={styles.btnInvoiceSmall}
+                          onPress={() => setSelectedBookingForInvoice(b)}
+                          activeOpacity={0.75}
+                        >
+                          <FileText size={12} color="#FFFFFF" />
+                          <Text style={styles.btnInvoiceSmallText}>Nota (PDF)</Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                          style={[styles.btnProgressSmall, { backgroundColor: "#047857" }]}
+                          onPress={() => setSelectedBookingForDetail(b)}
+                          activeOpacity={0.75}
+                        >
+                          <CheckCircle2 size={12} color="#FFFFFF" />
+                          <Text style={styles.btnProgressSmallText}>Detail Selesai</Text>
+                        </TouchableOpacity>
+                      </View>
+                    ) : b.bookingStatus === "APPROVED" ? (
                       <View style={{ flexDirection: "row", gap: 6 }}>
                         <TouchableOpacity
                           style={styles.btnProgressSmall}
@@ -1067,7 +1466,7 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
                           </TouchableOpacity>
                         )}
 
-                        {b.paymentStatus === "VERIFIED" && (
+                        {b.paymentStatus === "VERIFIED" && b.bookingStatus !== "REJECTED" && (
                           <TouchableOpacity
                             style={styles.btnApproveSmall}
                             onPress={() => openActionModal("APPROVE_BOOKING", b._id)}
@@ -1078,14 +1477,16 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
                           </TouchableOpacity>
                         )}
 
-                        <TouchableOpacity
-                          style={styles.btnRejectSmall}
-                          onPress={() => openActionModal("REJECT_BOOKING", b._id)}
-                          activeOpacity={0.75}
-                        >
-                          <XCircle size={13} color="#DC2626" />
-                          <Text style={styles.btnRejectSmallText}>Tolak/Revisi</Text>
-                        </TouchableOpacity>
+                        {b.bookingStatus !== "REJECTED" && (
+                          <TouchableOpacity
+                            style={styles.btnRejectSmall}
+                            onPress={() => openActionModal("REJECT_BOOKING", b._id)}
+                            activeOpacity={0.75}
+                          >
+                            <XCircle size={13} color="#DC2626" />
+                            <Text style={styles.btnRejectSmallText}>Tolak/Revisi</Text>
+                          </TouchableOpacity>
+                        )}
                       </View>
                     )}
                   </View>
@@ -1093,12 +1494,12 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
               ))
             )}
           </View>
-        </ScrollView>
+        </View>
       )}
 
       {/* SUB-TAB 4: PAYMENT CONFIGURATION */}
       {subTab === "PAYMENT_CONFIG" && (
-        <ScrollView style={styles.tabContent} contentContainerStyle={styles.tabContentInner}>
+        <View style={styles.tabContentInner}>
           <View style={styles.configCard}>
             <Text style={styles.configCardTitle}>Pengaturan QRIS PGE Area Kamojang</Text>
             <View style={styles.configSwitchRow}>
@@ -1217,12 +1618,12 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
               )}
             </TouchableOpacity>
           </View>
-        </ScrollView>
+        </View>
       )}
 
       {/* SUB-TAB 5: DP BALANCE LEDGER */}
       {subTab === "DP_LEDGER" && (
-        <ScrollView style={styles.tabContent} contentContainerStyle={styles.tabContentInner}>
+        <View style={styles.tabContentInner}>
           <View style={styles.guidanceBox}>
             <Text style={styles.guidanceTitle}>Audit Trail Saldo DP Customer (Financial Integrity)</Text>
             <Text style={styles.guidanceText}>
@@ -1259,7 +1660,7 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
               ))
             )}
           </View>
-        </ScrollView>
+        </View>
       )}
 
       {/* Equipment Add/Edit Modal */}
@@ -1307,8 +1708,75 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
               </View>
 
               <View style={styles.formGroup}>
-                <Text style={styles.formLabel}>Deskripsi Singkat</Text>
-                <TextInput style={[styles.formInput, { height: 50 }]} value={formDesc} onChangeText={setFormDesc} multiline />
+                <Text style={styles.formLabel}>Deskripsi Singkat * (Tampil di Hero Banner Customer)</Text>
+                <TextInput style={[styles.formInput, { height: 60 }]} value={formDesc} onChangeText={setFormDesc} multiline />
+                <Text style={{ fontSize: 10, color: "#64748B", marginTop: 2 }}>
+                  Deskripsi alat ini langsung sinkron dan tampil di banner utama pelanggan.
+                </Text>
+              </View>
+
+              {/* PENGATURAN 3 KARTU FITUR UNGGULAN */}
+              <View style={{ backgroundColor: "#EFF6FF", padding: 12, borderRadius: 10, borderWidth: 1, borderColor: "#BFDBFE", marginVertical: 8 }}>
+                <Text style={{ fontSize: 13, fontWeight: "700", color: "#1E40AF", marginBottom: 4 }}>
+                  ✨ Pengaturan 3 Kartu Fitur Unggulan (Tampil di Customer)
+                </Text>
+                <Text style={{ fontSize: 10.5, color: "#3B82F6", marginBottom: 10 }}>
+                  Sesuaikan judul dan deskripsi 3 kartu keunggulan fitur yang terlihat di halaman detail customer.
+                </Text>
+
+                {/* Fitur 1 */}
+                <View style={{ backgroundColor: "#FFFFFF", padding: 10, borderRadius: 8, marginBottom: 8, borderWidth: 1, borderColor: "#DBEAFE" }}>
+                  <Text style={{ fontSize: 11, fontWeight: "700", color: "#1E3A8A", marginBottom: 4 }}>Fitur #1 (Ikon Termometer)</Text>
+                  <TextInput
+                    style={[styles.formInput, { marginBottom: 6 }]}
+                    value={formFeature1Title}
+                    onChangeText={setFormFeature1Title}
+                    placeholder="Judul Fitur 1 (Contoh: Suhu Terkontrol)"
+                  />
+                  <TextInput
+                    style={[styles.formInput, { height: 42 }]}
+                    value={formFeature1Desc}
+                    onChangeText={setFormFeature1Desc}
+                    placeholder="Deskripsi Fitur 1 (Contoh: Suhu konstan 40–50°C tanpa risiko kegosongan)"
+                    multiline
+                  />
+                </View>
+
+                {/* Fitur 2 */}
+                <View style={{ backgroundColor: "#FFFFFF", padding: 10, borderRadius: 8, marginBottom: 8, borderWidth: 1, borderColor: "#DBEAFE" }}>
+                  <Text style={{ fontSize: 11, fontWeight: "700", color: "#1E3A8A", marginBottom: 4 }}>Fitur #2 (Ikon Cuaca/Matahari)</Text>
+                  <TextInput
+                    style={[styles.formInput, { marginBottom: 6 }]}
+                    value={formFeature2Title}
+                    onChangeText={setFormFeature2Title}
+                    placeholder="Judul Fitur 2 (Contoh: Bebas Cuaca)"
+                  />
+                  <TextInput
+                    style={[styles.formInput, { height: 42 }]}
+                    value={formFeature2Desc}
+                    onChangeText={setFormFeature2Desc}
+                    placeholder="Deskripsi Fitur 2 (Contoh: Terlindung dari hujan, debu, & over-fermentasi)"
+                    multiline
+                  />
+                </View>
+
+                {/* Fitur 3 */}
+                <View style={{ backgroundColor: "#FFFFFF", padding: 10, borderRadius: 8, borderWidth: 1, borderColor: "#DBEAFE" }}>
+                  <Text style={{ fontSize: 11, fontWeight: "700", color: "#1E3A8A", marginBottom: 4 }}>Fitur #3 (Ikon Mutu/Bintang)</Text>
+                  <TextInput
+                    style={[styles.formInput, { marginBottom: 6 }]}
+                    value={formFeature3Title}
+                    onChangeText={setFormFeature3Title}
+                    placeholder="Judul Fitur 3 (Contoh: Mutu Specialty)"
+                  />
+                  <TextInput
+                    style={[styles.formInput, { height: 42 }]}
+                    value={formFeature3Desc}
+                    onChangeText={setFormFeature3Desc}
+                    placeholder="Deskripsi Fitur 3 (Contoh: Meningkatkan cup quality dan keseragaman green bean)"
+                    multiline
+                  />
+                </View>
               </View>
 
               <View style={styles.formGroup}>
@@ -1322,8 +1790,8 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
               </View>
 
               <View style={styles.formGroup}>
-                <Text style={styles.formLabel}>Kapasitas Alat</Text>
-                <TextInput style={styles.formInput} value={formCapacity} onChangeText={setFormCapacity} />
+                <Text style={styles.formLabel}>Kapasitas Alat (Teks Label)</Text>
+                <TextInput style={styles.formInput} value={formCapacity} onChangeText={setFormCapacity} placeholder="Contoh: 4 Unit • Maksimal 6.000 kg / batch" />
               </View>
 
               <View style={styles.formGroup}>
@@ -1331,9 +1799,121 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
                 <TextInput style={[styles.formInput, { height: 60 }]} value={formTerms} onChangeText={setFormTerms} multiline />
               </View>
 
-              <View style={styles.formGroup}>
-                <Text style={styles.formLabel}>URL Foto Alat</Text>
-                <TextInput style={styles.formInput} value={formImgUrl} onChangeText={setFormImgUrl} placeholder="https://..." />
+              {/* MEDIA & FOTO FASILITAS (UPLOAD LANGSUNG DARI GALERI HP) */}
+              <View style={{ backgroundColor: "#F8FAFC", padding: 12, borderRadius: 12, borderWidth: 1, borderColor: "#CBD5E1", marginVertical: 8 }}>
+                <View style={{ marginBottom: 8 }}>
+                  <Text style={{ fontSize: 13, fontWeight: "700", color: "#0F172A" }}>
+                    📸 Foto & Galeri Fasilitas ({formGalleryList.length} Foto)
+                  </Text>
+                  <Text style={{ fontSize: 10.5, color: "#64748B", marginTop: 2 }}>
+                    Upload foto fasilitas langsung dari galeri HP atau kamera (bukan link URL teks).
+                  </Text>
+                </View>
+
+                {/* Upload Action Buttons */}
+                <View style={{ flexDirection: "row", gap: 8, marginBottom: 12 }}>
+                  <TouchableOpacity
+                    style={styles.btnPickFromGallery}
+                    onPress={handlePickGalleryImages}
+                    activeOpacity={0.8}
+                    disabled={uploadingGallery}
+                  >
+                    <ImageIcon size={15} color="#FFFFFF" />
+                    <Text style={styles.btnPickFromGalleryText}>+ Unggah dari Galeri</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={styles.btnPickFromCamera}
+                    onPress={handlePickCameraPhoto}
+                    activeOpacity={0.8}
+                    disabled={uploadingGallery}
+                  >
+                    <Camera size={15} color="#0D7A53" />
+                    <Text style={styles.btnPickFromCameraText}>Kamera</Text>
+                  </TouchableOpacity>
+                </View>
+
+                {/* Upload Progress Indicator */}
+                {uploadingGallery && (
+                  <View style={styles.uploadProgressBox}>
+                    <ActivityIndicator size="small" color="#0D7A53" />
+                    <Text style={styles.uploadProgressText}>
+                      {uploadProgressText || "Sedang memproses & mengunggah foto..."}
+                    </Text>
+                  </View>
+                )}
+
+                {/* Gallery Thumbnails Grid */}
+                {formGalleryList.length > 0 ? (
+                  <View style={styles.galleryGridContainer}>
+                    {formGalleryList.map((imgUri, idx) => {
+                      const isMain = formImgUrl ? imgUri === formImgUrl : idx === 0;
+                      return (
+                        <View key={`gal_${idx}`} style={[styles.galleryThumbCard, isMain && styles.galleryThumbCardMain]}>
+                          <Image
+                            source={resolveGeoDirectPhotoSource(imgUri)}
+                            style={styles.galleryThumbImg}
+                            resizeMode="cover"
+                          />
+
+                          {/* Top-Right Remove Button */}
+                          <TouchableOpacity
+                            style={styles.galleryThumbRemoveBtn}
+                            onPress={() => handleRemoveGalleryImage(idx)}
+                            activeOpacity={0.8}
+                          >
+                            <X size={12} color="#FFFFFF" />
+                          </TouchableOpacity>
+
+                          {/* Main Badge / Set as Main Button */}
+                          {isMain ? (
+                            <View style={styles.galleryThumbMainBadge}>
+                              <Star size={9} color="#FFFFFF" fill="#FFFFFF" />
+                              <Text style={styles.galleryThumbMainBadgeText}>Utama</Text>
+                            </View>
+                          ) : (
+                            <TouchableOpacity
+                              style={styles.galleryThumbSetMainBtn}
+                              onPress={() => handleSetMainPhoto(imgUri)}
+                              activeOpacity={0.8}
+                            >
+                              <Text style={styles.galleryThumbSetMainBtnText}>Set Utama</Text>
+                            </TouchableOpacity>
+                          )}
+                        </View>
+                      );
+                    })}
+                  </View>
+                ) : (
+                  <View style={styles.emptyGalleryBox}>
+                    <ImageIcon size={28} color="#94A3B8" />
+                    <Text style={styles.emptyGalleryText}>Belum ada foto yang diunggah.</Text>
+                    <Text style={styles.emptyGallerySub}>
+                      Ketuk tombol "+ Unggah dari Galeri" di atas untuk menambahkan foto.
+                    </Text>
+                  </View>
+                )}
+
+                {/* Reset to PGE CoE Official Preset */}
+                <TouchableOpacity
+                  style={styles.btnResetCoE}
+                  onPress={handleResetToOfficialCoEPhotos}
+                  activeOpacity={0.8}
+                >
+                  <RefreshCw size={12} color="#0D7A53" />
+                  <Text style={styles.btnResetCoEText}>Pasang 5 Foto Resmi PGE CoE</Text>
+                </TouchableOpacity>
+
+                {/* Patent Number */}
+                <View style={[styles.formGroup, { marginTop: 12 }]}>
+                  <Text style={styles.formLabel}>Nomor Paten Resmi Inovasi PGE</Text>
+                  <TextInput
+                    style={styles.formInput}
+                    value={formPatentNumber}
+                    onChangeText={setFormPatentNumber}
+                    placeholder="IDS000008612"
+                  />
+                </View>
               </View>
 
               {/* Pengaturan Ketersediaan, Kapasitas & Jadwal Sistem */}
@@ -1469,17 +2049,78 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
 
             {selectedBookingForDetail && (
               <ScrollView style={styles.modalScrollBody}>
+                {/* Completion Status Alert Banner */}
+                {(selectedBookingForDetail.bookingStatus === "COMPLETED" ||
+                  selectedBookingForDetail.dryingProgress?.currentStage === "COMPLETED") && (
+                  <View
+                    style={{
+                      backgroundColor: "#ECFDF5",
+                      borderRadius: 10,
+                      padding: 12,
+                      borderWidth: 1,
+                      borderColor: "#A7F3D0",
+                      marginBottom: 12,
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 10,
+                    }}
+                  >
+                    <CheckCircle2 size={22} color="#059669" />
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontSize: 13, fontWeight: "800", color: "#065F46" }}>
+                        Transaksi Selesai & Tuntas ✅
+                      </Text>
+                      <Text style={{ fontSize: 11, color: "#047857", marginTop: 2 }}>
+                        Seluruh tahapan pengeringan batch telah selesai dan pesanan tersimpan di Tab Transaksi Selesai.
+                      </Text>
+                    </View>
+                  </View>
+                )}
+
                 {/* Proof Preview */}
                 {selectedBookingForDetail.paymentProof?.fileUrl ? (
                   <View style={styles.detailProofBox}>
-                    <Text style={styles.detailProofTitle}>Bukti Transfer Pembayaran Customer:</Text>
-                    <Image
-                      source={{ uri: selectedBookingForDetail.paymentProof.fileUrl }}
-                      style={styles.detailProofImg}
-                      resizeMode="contain"
-                    />
+                    <View style={styles.detailProofHeaderRow}>
+                      <Text style={styles.detailProofTitle}>Bukti Transfer Pembayaran Customer:</Text>
+                      <TouchableOpacity
+                        style={styles.btnOpenProofLink}
+                        onPress={() => {
+                          const targetUrl = resolvePaymentProofUrl(selectedBookingForDetail.paymentProof?.fileUrl);
+                          if (targetUrl) {
+                            Linking.openURL(targetUrl).catch(() => {
+                              Alert.alert("Perhatian", "Tidak dapat membuka berkas bukti pembayaran di browser.");
+                            });
+                          }
+                        }}
+                        activeOpacity={0.75}
+                      >
+                        <ExternalLink size={12} color="#0D7A53" />
+                        <Text style={styles.btnOpenProofLinkText}>Buka Asli</Text>
+                      </TouchableOpacity>
+                    </View>
+
+                    <TouchableOpacity
+                      activeOpacity={0.9}
+                      onPress={() => {
+                        const targetUrl = resolvePaymentProofUrl(selectedBookingForDetail.paymentProof?.fileUrl);
+                        if (targetUrl) setPreviewProofModalUrl(targetUrl);
+                      }}
+                      style={styles.detailProofImgWrapper}
+                    >
+                      <Image
+                        source={{ uri: resolvePaymentProofUrl(selectedBookingForDetail.paymentProof.fileUrl) }}
+                        style={styles.detailProofImg}
+                        resizeMode="contain"
+                      />
+                      <View style={styles.proofTapHintOverlay}>
+                        <Eye size={12} color="#FFFFFF" />
+                        <Text style={styles.proofTapHintText}>Ketuk untuk perbesar</Text>
+                      </View>
+                    </TouchableOpacity>
+
                     <Text style={styles.detailProofDate}>
                       Diupload: {formatDate(selectedBookingForDetail.paymentProof.uploadedAt)}
+                      {selectedBookingForDetail.paymentProof.transferToBank ? ` • ${selectedBookingForDetail.paymentProof.transferToBank}` : ""}
                     </Text>
                   </View>
                 ) : (
@@ -1515,7 +2156,26 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
                   <Text style={styles.detailText}>Total Biaya Sewa: {rp(selectedBookingForDetail.pricingSnapshot?.totalRentalCost || 0)}</Text>
                   <Text style={styles.detailText}>Down Payment: {rp(selectedBookingForDetail.pricingSnapshot?.requiredDpAmount || 0)}</Text>
                   <Text style={styles.detailText}>Status Pembayaran: {selectedBookingForDetail.paymentStatus}</Text>
-                  <Text style={styles.detailText}>Status Pengajuan: {selectedBookingForDetail.bookingStatus}</Text>
+                  <Text style={styles.detailText}>
+                    Status Pengajuan:{" "}
+                    <Text
+                      style={{
+                        fontWeight: "800",
+                        color:
+                          selectedBookingForDetail.bookingStatus === "COMPLETED" ||
+                          selectedBookingForDetail.dryingProgress?.currentStage === "COMPLETED"
+                            ? "#15803D"
+                            : selectedBookingForDetail.bookingStatus === "APPROVED"
+                              ? "#15803D"
+                              : "#0D7A53",
+                      }}
+                    >
+                      {selectedBookingForDetail.bookingStatus === "COMPLETED" ||
+                      selectedBookingForDetail.dryingProgress?.currentStage === "COMPLETED"
+                        ? "SELESAI (COMPLETED) ✅"
+                        : selectedBookingForDetail.bookingStatus}
+                    </Text>
+                  </Text>
                 </View>
 
                 {/* Operator Drying Progress Section */}
@@ -1560,6 +2220,23 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
                       );
                     })}
                   </View>
+
+                  {dryingStageInput === "COMPLETED" && (
+                    <View
+                      style={{
+                        backgroundColor: "#ECFDF5",
+                        padding: 8,
+                        borderRadius: 6,
+                        marginVertical: 4,
+                        borderWidth: 1,
+                        borderColor: "#A7F3D0",
+                      }}
+                    >
+                      <Text style={{ fontSize: 11, color: "#065F46", fontWeight: "600" }}>
+                        ℹ️ Memilih "7. Selesai" akan menandai pesanan SELESAI dan memindahkannya ke Tab Transaksi Selesai.
+                      </Text>
+                    </View>
+                  )}
 
                   <View style={[styles.formRow, { marginTop: 6 }]}>
                     <View style={{ flex: 1, marginRight: 8 }}>
@@ -1610,38 +2287,126 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
             )}
 
             <View style={styles.modalFooterActions}>
-              {selectedBookingForDetail?.paymentStatus === "WAITING_VERIFICATION" && (
-                <TouchableOpacity
-                  style={styles.modalActionVerify}
-                  onPress={() => triggerVerifyPayment(selectedBookingForDetail)}
-                  activeOpacity={0.8}
-                >
-                  <CheckCircle2 size={15} color="#FFFFFF" />
-                  <Text style={styles.modalActionText}>Verifikasi DP</Text>
-                </TouchableOpacity>
-              )}
-
-              {selectedBookingForDetail?.paymentStatus === "VERIFIED" &&
-                selectedBookingForDetail?.bookingStatus !== "APPROVED" && (
+              {selectedBookingForDetail?.bookingStatus === "COMPLETED" ||
+              selectedBookingForDetail?.dryingProgress?.currentStage === "COMPLETED" ? (
+                <View style={{ flexDirection: "row", gap: 10, width: "100%" }}>
                   <TouchableOpacity
-                    style={styles.modalActionApprove}
-                    onPress={() => openActionModal("APPROVE_BOOKING", selectedBookingForDetail._id)}
+                    style={[styles.modalActionApprove, { backgroundColor: "#0D7A53", flex: 1 }]}
+                    onPress={() => {
+                      setSelectedBookingForInvoice(selectedBookingForDetail);
+                    }}
                     activeOpacity={0.8}
                   >
-                    <ShieldCheck size={15} color="#FFFFFF" />
-                    <Text style={styles.modalActionText}>Approve Pengajuan</Text>
+                    <FileText size={15} color="#FFFFFF" />
+                    <Text style={styles.modalActionText}>Unduh Nota Resmi</Text>
                   </TouchableOpacity>
-                )}
+                  <TouchableOpacity
+                    style={[
+                      styles.modalActionReject,
+                      {
+                        flex: 1,
+                        backgroundColor: "#F1F5F9",
+                        borderColor: "#CBD5E1",
+                        justifyContent: "center",
+                        alignItems: "center",
+                      },
+                    ]}
+                    onPress={() => setSelectedBookingForDetail(null)}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={[styles.modalActionText, { color: "#475569" }]}>Tutup</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <>
+                  {selectedBookingForDetail?.paymentStatus === "WAITING_VERIFICATION" && (
+                    <TouchableOpacity
+                      style={styles.modalActionVerify}
+                      onPress={() => triggerVerifyPayment(selectedBookingForDetail)}
+                      activeOpacity={0.8}
+                    >
+                      <CheckCircle2 size={15} color="#FFFFFF" />
+                      <Text style={styles.modalActionText}>Verifikasi DP</Text>
+                    </TouchableOpacity>
+                  )}
 
-              <TouchableOpacity
-                style={styles.modalActionReject}
-                onPress={() => openActionModal("REJECT_BOOKING", selectedBookingForDetail!._id)}
-                activeOpacity={0.8}
-              >
-                <XCircle size={15} color="#DC2626" />
-                <Text style={[styles.modalActionText, { color: "#DC2626" }]}>Tolak / Minta Revisi</Text>
-              </TouchableOpacity>
+                  {selectedBookingForDetail?.paymentStatus === "VERIFIED" &&
+                    selectedBookingForDetail?.bookingStatus !== "APPROVED" && (
+                      <TouchableOpacity
+                        style={styles.modalActionApprove}
+                        onPress={() => openActionModal("APPROVE_BOOKING", selectedBookingForDetail._id)}
+                        activeOpacity={0.8}
+                      >
+                        <ShieldCheck size={15} color="#FFFFFF" />
+                        <Text style={styles.modalActionText}>Approve Pengajuan</Text>
+                      </TouchableOpacity>
+                    )}
+
+                  {selectedBookingForDetail?.bookingStatus !== "APPROVED" && (
+                    <TouchableOpacity
+                      style={styles.modalActionReject}
+                      onPress={() => openActionModal("REJECT_BOOKING", selectedBookingForDetail!._id)}
+                      activeOpacity={0.8}
+                    >
+                      <XCircle size={15} color="#DC2626" />
+                      <Text style={[styles.modalActionText, { color: "#DC2626" }]}>Tolak / Minta Revisi</Text>
+                    </TouchableOpacity>
+                  )}
+                </>
+              )}
             </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Proof Fullscreen Lightbox Modal */}
+      <Modal
+        visible={Boolean(previewProofModalUrl)}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setPreviewProofModalUrl(null)}
+      >
+        <View style={styles.proofLightboxOverlay}>
+          <View style={styles.proofLightboxContainer}>
+            <View style={styles.proofLightboxHeader}>
+              <Text style={styles.proofLightboxTitle}>Bukti Transfer Pembayaran</Text>
+              <View style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>
+                <TouchableOpacity
+                  style={styles.btnLightboxOpenUrl}
+                  onPress={() => {
+                    if (previewProofModalUrl) {
+                      Linking.openURL(previewProofModalUrl).catch(() => {
+                        Alert.alert("Perhatian", "Tidak dapat membuka berkas bukti pembayaran di browser.");
+                      });
+                    }
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <ExternalLink size={13} color="#0D7A53" />
+                  <Text style={styles.btnLightboxOpenUrlText}>Buka Asli</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => setPreviewProofModalUrl(null)}
+                  style={styles.btnCloseLightbox}
+                  activeOpacity={0.8}
+                >
+                  <X size={18} color="#0F172A" />
+                </TouchableOpacity>
+              </View>
+            </View>
+            {previewProofModalUrl && (
+              <ScrollView
+                maximumZoomScale={4}
+                minimumZoomScale={1}
+                contentContainerStyle={styles.proofLightboxScrollContent}
+              >
+                <Image
+                  source={{ uri: previewProofModalUrl }}
+                  style={styles.proofLightboxImage}
+                  resizeMode="contain"
+                />
+              </ScrollView>
+            )}
           </View>
         </View>
       </Modal>
@@ -1713,23 +2478,27 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 16,
     paddingTop: 16,
-    paddingBottom: 12,
+    paddingBottom: 14,
     backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
     borderBottomColor: "#E2E8F0",
+    gap: 10,
   },
   topHeaderTitleRow: {
     flexDirection: "row",
     alignItems: "center",
+    flex: 1,
+    minWidth: 0,
   },
   headerIconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     backgroundColor: "#EAF8F0",
     alignItems: "center",
     justifyContent: "center",
     marginRight: 10,
+    flexShrink: 0,
   },
   headerTitle: {
     fontSize: 15,
@@ -1739,44 +2508,51 @@ const styles = StyleSheet.create({
   headerSubtitle: {
     fontSize: 11,
     color: "#64748B",
+    marginTop: 1,
   },
   refreshBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: 5,
     backgroundColor: "#EAF8F0",
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
     borderRadius: 8,
+    flexShrink: 0,
   },
   refreshBtnText: {
     fontSize: 12,
-    fontWeight: "600",
+    fontWeight: "700",
     color: "#0D7A53",
   },
   subTabsRow: {
     flexDirection: "row",
-    backgroundColor: "#FFFFFF",
     paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: "#E2E8F0",
-    gap: 6,
+    paddingVertical: 10,
+    gap: 8,
+    alignItems: "center",
   },
   subTabBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 6,
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
     backgroundColor: "#F1F5F9",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
   },
   subTabBtnActive: {
-    backgroundColor: "#EAF8F0",
+    backgroundColor: "#FFFFFF",
+    borderColor: "#0D7A53",
+    shadowColor: "#0D7A53",
+    shadowOpacity: 0.08,
+    shadowRadius: 3,
+    elevation: 2,
   },
   subTabBtnText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "600",
     color: "#64748B",
   },
@@ -1806,14 +2582,15 @@ const styles = StyleSheet.create({
   statsGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 12,
+    gap: 10,
     marginBottom: 16,
   },
   statCard: {
-    width: "48%",
+    flex: 1,
+    minWidth: "46%",
     backgroundColor: "#FFFFFF",
     borderRadius: 12,
-    padding: 14,
+    padding: 13,
     borderWidth: 1,
     borderColor: "#E2E8F0",
   },
@@ -1927,67 +2704,163 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   equipRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
     padding: 14,
     borderBottomWidth: 1,
     borderBottomColor: "#F1F5F9",
   },
+  equipTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  equipThumbBox: {
+    width: 50,
+    height: 50,
+    borderRadius: 10,
+    overflow: "hidden",
+    position: "relative",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    backgroundColor: "#F1F5F9",
+  },
+  equipThumbImg: {
+    width: "100%",
+    height: "100%",
+  },
+  equipThumbFallback: {
+    width: "100%",
+    height: "100%",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#F0FDF4",
+  },
+  equipCodeBadgeOverlay: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: "rgba(15, 23, 42, 0.8)",
+    paddingVertical: 1,
+    alignItems: "center",
+  },
+  equipCodeBadgeOverlayText: {
+    fontSize: 8.5,
+    fontWeight: "800",
+    color: "#FFFFFF",
+  },
   equipInfoCol: {
     flex: 1,
+    minWidth: 0,
+    marginHorizontal: 10,
+  },
+  equipTitleRow: {
     flexDirection: "row",
-    alignItems: "flex-start",
-  },
-  equipCodeBadge: {
-    backgroundColor: "#F1F5F9",
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    borderRadius: 4,
-    marginTop: 2,
-  },
-  equipCodeBadgeText: {
-    fontSize: 10,
-    fontWeight: "800",
-    color: "#334155",
+    alignItems: "center",
+    gap: 6,
+    flexWrap: "wrap",
   },
   equipName: {
     fontSize: 14,
-    fontWeight: "700",
+    fontWeight: "800",
     color: "#0F172A",
+  },
+  equipStatusBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  equipStatusBadgeText: {
+    fontSize: 9.5,
+    fontWeight: "700",
   },
   equipSub: {
     fontSize: 11,
     color: "#64748B",
     marginTop: 2,
   },
-  equipMetaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    marginTop: 4,
-  },
-  equipMetaPrice: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: "#0D7A53",
-  },
-  equipMetaDp: {
-    fontSize: 10,
-    color: "#64748B",
-  },
-  equipMetaStatus: {
-    fontSize: 10,
-    fontWeight: "700",
-  },
   equipActions: {
     flexDirection: "row",
     gap: 6,
+    alignItems: "center",
+    flexShrink: 0,
   },
   actionIconBtn: {
     padding: 7,
-    borderRadius: 6,
+    borderRadius: 8,
     backgroundColor: "#EAF8F0",
+    borderWidth: 1,
+    borderColor: "#A7F3D0",
+  },
+  equipDivider: {
+    height: 1,
+    backgroundColor: "#F1F5F9",
+    marginVertical: 10,
+  },
+  equipMetaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 6,
+  },
+  metaPricePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "#ECFDF5",
+    borderWidth: 1,
+    borderColor: "#A7F3D0",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  metaPriceLabel: {
+    fontSize: 10,
+    color: "#065F46",
+    fontWeight: "600",
+  },
+  metaPriceVal: {
+    fontSize: 10.5,
+    fontWeight: "800",
+    color: "#047857",
+  },
+  metaDpPill: {
+    backgroundColor: "#F1F5F9",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  metaDpText: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: "#475569",
+  },
+  metaUnitPill: {
+    backgroundColor: "#E0F2FE",
+    borderWidth: 1,
+    borderColor: "#BAE6FD",
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  metaUnitText: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: "#0369A1",
+  },
+  metaCapPill: {
+    backgroundColor: "#FEF3C7",
+    borderWidth: 1,
+    borderColor: "#FDE68A",
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  metaCapText: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: "#B45309",
   },
   filterBar: {
     marginBottom: 14,
@@ -2408,22 +3281,130 @@ const styles = StyleSheet.create({
     padding: 10,
     marginBottom: 12,
   },
+  detailProofHeaderRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 6,
+  },
   detailProofTitle: {
     fontSize: 11,
     fontWeight: "700",
     color: "#334155",
-    marginBottom: 6,
+  },
+  btnOpenProofLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    backgroundColor: "#E6F4EA",
+  },
+  btnOpenProofLinkText: {
+    fontSize: 10.5,
+    fontWeight: "700",
+    color: "#0D7A53",
+  },
+  detailProofImgWrapper: {
+    position: "relative",
+    borderRadius: 8,
+    overflow: "hidden",
+    backgroundColor: "#F8FAFC",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
   },
   detailProofImg: {
     width: "100%",
-    height: 180,
+    height: 220,
+    borderRadius: 8,
+    backgroundColor: "#F8FAFC",
+  },
+  proofTapHintOverlay: {
+    position: "absolute",
+    bottom: 6,
+    right: 6,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "rgba(15, 23, 42, 0.75)",
+    paddingHorizontal: 7,
+    paddingVertical: 3,
     borderRadius: 6,
-    backgroundColor: "#E2E8F0",
+  },
+  proofTapHintText: {
+    fontSize: 9.5,
+    color: "#FFFFFF",
+    fontWeight: "600",
   },
   detailProofDate: {
     fontSize: 10,
     color: "#94A3B8",
-    marginTop: 4,
+    marginTop: 6,
+  },
+  proofLightboxOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.88)",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 16,
+  },
+  proofLightboxContainer: {
+    width: "100%",
+    maxWidth: 680,
+    maxHeight: "92%",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    overflow: "hidden",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35,
+    shadowRadius: 12,
+    elevation: 10,
+  },
+  proofLightboxHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "#E2E8F0",
+    backgroundColor: "#F8FAFC",
+  },
+  proofLightboxTitle: {
+    fontSize: 14,
+    fontWeight: "800",
+    color: "#0F172A",
+  },
+  btnLightboxOpenUrl: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 6,
+    backgroundColor: "#E6F4EA",
+  },
+  btnLightboxOpenUrlText: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: "#0D7A53",
+  },
+  btnCloseLightbox: {
+    padding: 4,
+  },
+  proofLightboxScrollContent: {
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 12,
+    minHeight: 380,
+  },
+  proofLightboxImage: {
+    width: "100%",
+    height: 480,
+    maxWidth: 620,
+    borderRadius: 8,
   },
   detailNoProofBox: {
     flexDirection: "row",
@@ -2507,5 +3488,159 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "700",
     color: "#FFFFFF",
+  },
+  btnPickFromGallery: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    backgroundColor: "#0D7A53",
+    paddingVertical: 10,
+    borderRadius: 8,
+  },
+  btnPickFromGalleryText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#FFFFFF",
+  },
+  btnPickFromCamera: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    backgroundColor: "#EAF8F0",
+    borderWidth: 1,
+    borderColor: "#A7F3D0",
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 8,
+  },
+  btnPickFromCameraText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#0D7A53",
+  },
+  uploadProgressBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: "#ECFDF5",
+    borderWidth: 1,
+    borderColor: "#A7F3D0",
+    padding: 10,
+    borderRadius: 8,
+    marginBottom: 10,
+  },
+  uploadProgressText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: "#065F46",
+  },
+  galleryGridContainer: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginTop: 4,
+  },
+  galleryThumbCard: {
+    width: 78,
+    height: 78,
+    borderRadius: 10,
+    overflow: "hidden",
+    position: "relative",
+    borderWidth: 1.5,
+    borderColor: "#CBD5E1",
+    backgroundColor: "#0F172A",
+  },
+  galleryThumbCardMain: {
+    borderColor: "#0D7A53",
+    borderWidth: 2,
+  },
+  galleryThumbImg: {
+    width: "100%",
+    height: "100%",
+  },
+  galleryThumbRemoveBtn: {
+    position: "absolute",
+    top: 3,
+    right: 3,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: "rgba(220, 38, 38, 0.9)",
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 10,
+  },
+  galleryThumbMainBadge: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: "rgba(13, 122, 83, 0.9)",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 3,
+    paddingVertical: 2,
+  },
+  galleryThumbMainBadgeText: {
+    fontSize: 8.5,
+    fontWeight: "800",
+    color: "#FFFFFF",
+  },
+  galleryThumbSetMainBtn: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: "rgba(15, 23, 42, 0.75)",
+    paddingVertical: 2,
+    alignItems: "center",
+  },
+  galleryThumbSetMainBtnText: {
+    fontSize: 8.5,
+    fontWeight: "700",
+    color: "#FFFFFF",
+  },
+  emptyGalleryBox: {
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 18,
+    backgroundColor: "#F1F5F9",
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    borderStyle: "dashed",
+  },
+  emptyGalleryText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#475569",
+    marginTop: 6,
+  },
+  emptyGallerySub: {
+    fontSize: 10.5,
+    color: "#64748B",
+    marginTop: 2,
+    textAlign: "center",
+  },
+  btnResetCoE: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 8,
+    marginTop: 10,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: "#CBD5E1",
+  },
+  btnResetCoEText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: "#0D7A53",
   },
 });

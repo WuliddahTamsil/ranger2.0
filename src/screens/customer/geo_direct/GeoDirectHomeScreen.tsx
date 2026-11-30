@@ -35,6 +35,7 @@ import {
   Info,
   X,
   Calculator,
+  Camera,
 } from "lucide-react-native";
 import { Nav } from "../../../types";
 import {
@@ -43,6 +44,7 @@ import {
   GeoDirectEquipment,
 } from "../../../services/geoDirectService";
 import { rp } from "../../../utils/formatters";
+import { DRYHOUSE_PHOTOS, resolveGeoDirectPhotoSource } from "./geoDirectAssets";
 
 interface GeoDirectHomeScreenProps extends Nav {
   authAccount?: any;
@@ -169,14 +171,19 @@ export const GeoDirectHomeScreen: React.FC<GeoDirectHomeScreenProps> = ({
   };
 
   const getEquipmentIllustration = (item: GeoDirectEquipment) => {
-    if (item.imageUrl) return { uri: item.imageUrl };
+    if (item.imageUrl) {
+      return resolveGeoDirectPhotoSource(item.imageUrl);
+    }
+    if (item.galleryImages && item.galleryImages.length > 0 && item.galleryImages[0]) {
+      return resolveGeoDirectPhotoSource(item.galleryImages[0]);
+    }
     if (item.facilityType === "DRYHOUSE" || item.code === "EQ-01") {
-      return require("../../../../assets/geo-direct.png");
+      return DRYHOUSE_PHOTOS[0].source;
     }
     if (item.facilityType === "DEHYDRATOR" || item.code === "EQ-02") {
-      return require("../../../../assets/kanyaah-mart.png");
+      return DRYHOUSE_PHOTOS[1]?.source || require("../../../../assets/kanyaah-mart.png");
     }
-    return require("../../../../assets/kanyaah-homestay.png");
+    return DRYHOUSE_PHOTOS[2]?.source || require("../../../../assets/kanyaah-homestay.png");
   };
 
   return (
@@ -306,11 +313,11 @@ export const GeoDirectHomeScreen: React.FC<GeoDirectHomeScreenProps> = ({
 
                   {/* Profile Row: Facility Icon & Name */}
                   <View style={styles.cardProfileRow}>
-                    <View style={[styles.imgWrap, isComingSoon && styles.imgWrapMuted]}>
+                    <View style={[styles.imgWrap, (isDryhouse || Boolean(item.imageUrl)) && styles.imgWrapPhoto, isComingSoon && styles.imgWrapMuted]}>
                       <Image
                         source={getEquipmentIllustration(item)}
-                        style={styles.equipmentImg}
-                        resizeMode="contain"
+                        style={[styles.equipmentImg, (isDryhouse || Boolean(item.imageUrl)) && styles.equipmentImgPhoto]}
+                        resizeMode={(isDryhouse || Boolean(item.imageUrl)) ? "cover" : "contain"}
                       />
                     </View>
                     <View style={styles.cardTitleBox}>
@@ -327,6 +334,12 @@ export const GeoDirectHomeScreen: React.FC<GeoDirectHomeScreenProps> = ({
                           {isDryhouse ? "Pengeringan hasil tani berbasis energi panas bumi." : "PGE Center of Excellence"}
                         </Text>
                       </View>
+                      {isDryhouse && (
+                        <View style={styles.photoCountBadge}>
+                          <Camera size={10} color="#0D7A53" />
+                          <Text style={styles.photoCountBadgeText}>5 Foto Asli Fasilitas CoE</Text>
+                        </View>
+                      )}
                     </View>
                   </View>
 
@@ -349,7 +362,8 @@ export const GeoDirectHomeScreen: React.FC<GeoDirectHomeScreenProps> = ({
                       <View style={styles.capacityCardBox}>
                         <Layers size={13} color="#0D7A53" />
                         <Text style={styles.capacityMainText} numberOfLines={1}>
-                          {item.capacity || "4 Unit • Maksimal 6.000 kg / batch"}
+                          {item.capacity ||
+                            `${item.totalUnits || 4} Unit • Maksimal ${(item.maxBatchCapacityKg || 6000).toLocaleString("id-ID")} kg / batch`}
                         </Text>
                       </View>
 
@@ -358,8 +372,12 @@ export const GeoDirectHomeScreen: React.FC<GeoDirectHomeScreenProps> = ({
                         <View style={styles.priceTopRow}>
                           <Text style={styles.priceLabel}>Simulasi Tarif Sewa:</Text>
                           <View style={styles.priceRow}>
-                            <Text style={styles.priceValue}>Rp 500 – Rp 1.000</Text>
-                            <Text style={styles.priceUnit}>/kg</Text>
+                            <Text style={styles.priceValue}>
+                              {item.basePrice > 0 ? rp(item.basePrice) : "Rp 500 – Rp 1.000"}
+                            </Text>
+                            <Text style={styles.priceUnit}>
+                              /{item.pricingUnit ? item.pricingUnit.replace("per_", "") : "kg"}
+                            </Text>
                           </View>
                         </View>
                         <View style={styles.discountRow}>
@@ -374,7 +392,7 @@ export const GeoDirectHomeScreen: React.FC<GeoDirectHomeScreenProps> = ({
 
                   {/* Card Action Buttons */}
                   <View style={styles.cardFooter}>
-                    {isDryhouse ? (
+                    {!isComingSoon ? (
                       <TouchableOpacity
                         style={styles.btnRent}
                         onPress={() => navigate("c_geo_direct_detail", { equipmentId: item._id })}
@@ -741,6 +759,30 @@ const styles = StyleSheet.create({
   equipmentImg: {
     width: "80%",
     height: "80%",
+  },
+  imgWrapPhoto: {
+    borderWidth: 1.5,
+    borderColor: "#86EFAC",
+  },
+  equipmentImgPhoto: {
+    width: "100%",
+    height: "100%",
+  },
+  photoCountBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "#ECFDF5",
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    alignSelf: "flex-start",
+    marginTop: 4,
+  },
+  photoCountBadgeText: {
+    fontSize: 9.5,
+    fontWeight: "700",
+    color: "#0D7A53",
   },
   cardTitleBox: {
     flex: 1,

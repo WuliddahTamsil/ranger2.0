@@ -133,56 +133,6 @@ async function ensureDefaultEquipments() {
     ];
 
     await GeoDirectEquipment.insertMany(defaultList);
-  } else {
-    // Ensure EQ-01 has Dryhouse formula & capacity
-    try {
-      await GeoDirectEquipment.updateOne(
-        { code: "EQ-01" },
-        {
-          $set: {
-            name: "Geothermal Dry House",
-            facilityType: "DRYHOUSE",
-            description:
-              "Layanan pemanfaatan fasilitas pengeringan berbasis geothermal yang memungkinkan petani, koperasi, dan pelaku UMKM mengakses teknologi pengeringan secara praktis, terukur, dan efisien melalui pemesanan digital.",
-            capacity: "4 Unit • Maksimal 6.000 kg / batch (Min. 100 kg)",
-            maxCapacityKgPerDay: 6000,
-            basePrice: 1000,
-            pricingUnit: "per_kg",
-            pricingFormulaType: "DRYHOUSE_TIERED",
-            isAvailable: true,
-            comingSoon: false,
-            isActive: true,
-          },
-        }
-      );
-      await GeoDirectEquipment.updateOne(
-        { code: "EQ-02" },
-        {
-          $set: {
-            name: "Geothermal Dehydrator",
-            facilityType: "DEHYDRATOR",
-            isAvailable: false,
-            comingSoon: true,
-            isActive: true,
-          },
-        }
-      );
-      await GeoDirectEquipment.updateOne(
-        { code: "EQ-03" },
-        {
-          $set: {
-            name: "Geothermal Dry Tube",
-            facilityType: "DRY_TUBE",
-            isAvailable: false,
-            comingSoon: true,
-            isActive: true,
-          },
-        }
-      );
-      await GeoDirectEquipment.updateOne({ code: "EQ-04" }, { $set: { isActive: false } });
-    } catch (syncErr) {
-      console.warn("Facility sync error:", syncErr.message);
-    }
   }
 }
 
@@ -373,6 +323,7 @@ exports.adminCreateEquipment = async (req, res) => {
       pricingFormulaType: pricingFormulaType || "STANDARD_DAILY",
       productionParameters: Array.isArray(productionParameters) ? productionParameters : [],
       isAvailable: isAvailable !== false,
+      comingSoon: req.body.comingSoon !== undefined ? Boolean(req.body.comingSoon) : (isAvailable === false),
       isActive: isActive !== false,
       updatedBy: adminId,
     });
@@ -408,11 +359,36 @@ exports.adminUpdateEquipment = async (req, res) => {
       updateData.code = String(updateData.code).trim().toUpperCase();
     }
 
-    const equipment = await GeoDirectEquipment.findByIdAndUpdate(
-      id,
-      updateData,
-      { new: true, runValidators: true }
-    );
+    // Auto-sync isAvailable and comingSoon
+    if (updateData.isAvailable === true) {
+      if (updateData.comingSoon === undefined || updateData.comingSoon === true) {
+        updateData.comingSoon = false;
+      }
+    } else if (updateData.isAvailable === false) {
+      if (updateData.comingSoon === undefined && !updateData.systemStatus) {
+        updateData.comingSoon = true;
+      }
+    }
+
+    if (updateData.comingSoon === true && updateData.isAvailable === undefined) {
+      updateData.isAvailable = false;
+    }
+
+    let equipment = null;
+    if (mongoose.Types.ObjectId.isValid(id)) {
+      equipment = await GeoDirectEquipment.findByIdAndUpdate(
+        id,
+        updateData,
+        { new: true, runValidators: true }
+      );
+    }
+    if (!equipment) {
+      equipment = await GeoDirectEquipment.findOneAndUpdate(
+        { code: String(id).trim().toUpperCase() },
+        updateData,
+        { new: true, runValidators: true }
+      );
+    }
 
     if (!equipment) {
       return res.status(404).json({
@@ -584,23 +560,58 @@ exports.calculateRentalPrice = async (req, res) => {
 
 exports.getDryhouseAvailability = async (req, res) => {
   try {
-    const { date, startDate, endDate, month, requestedKg } = req.query;
+    const { date, startDate, endDate, month, requestedKg, equipmentId } = req.query;
 
-    // Load Dryhouse configuration from database if exists
-    const equipment = await GeoDirectEquipment.findOne({
-      facilityType: "DRYHOUSE",
-      isActive: true,
-    }).lean();
+    // Load equipment configuration from database if exists
+    let equipment = null;
+    if (equipmentId) {
+      if (mongoose.Types.ObjectId.isValid(equipmentId)) {
+        equipment = await GeoDirectEquipment.findById(equipmentId).lean();
+      }
+      if (!equipment) {
+        const codeOrType = String(equipmentId).toUpperCase();
+        equipment = await GeoDirectEquipment.findOne({
+          $or: [
+            { code: codeOrType },
+            { facilityType: codeOrType },
+            ...(codeOrType.includes("DRYHOUSE") || codeOrType === "EQ-01"
+              ? [{ code: "EQ-01" }, { facilityType: "DRYHOUSE" }]
+              : []),
+          ],
+        }).lean();
+      }
+    }
+    if (!equipment) {
+      equipment = await GeoDirectEquipment.findOne({
+        facilityType: "DRYHOUSE",
+        isActive: true,
+      }).lean();
+    }
 
-    const TOTAL_CAPACITY_KG = equipment?.maxBatchCapacityKg || 6000;
-    const TOTAL_UNITS = equipment?.totalUnits || 4;
-    const MIN_VOLUME_KG = 100;
+    const isDryhouse =
+      equipment?.facilityType === "DRYHOUSE" ||
+      equipment?.pricingFormulaType === "DRYHOUSE_TIERED" ||
+      equipment?.code === "EQ-01";
+
+    const TOTAL_CAPACITY_KG = equipment?.maxBatchCapacityKg || (isDryhouse ? 6000 : 1000);
+    const TOTAL_UNITS = equipment?.totalUnits || (isDryhouse ? 4 : 1);
+    const MIN_VOLUME_KG = isDryhouse ? 100 : 1;
     const systemStatus = equipment?.systemStatus || "OPERATIONAL";
     const maintenanceNote = equipment?.maintenanceNote || "";
     const blackoutDates = Array.isArray(equipment?.blackoutDates) ? equipment.blackoutDates : [];
 
     // Check system-level operational status
     const isSystemAvailable = systemStatus === "OPERATIONAL" && equipment?.isAvailable !== false;
+
+    // Equipment filter to isolate bookings strictly by tool
+    const equipFilter = equipment?._id
+      ? {
+          $or: [
+            { equipment: equipment._id },
+            { "equipmentSnapshot.code": equipment.code },
+          ],
+        }
+      : {};
 
     // Determine target date range
     let startQueryDate, endQueryDate;
@@ -623,8 +634,9 @@ exports.getDryhouseAvailability = async (req, res) => {
       return bDate >= startQueryDate && bDate <= endQueryDate;
     });
 
-    // Active overlapping bookings
+    // Active overlapping bookings for this specific equipment
     const activeBookings = await GeoDirectBooking.find({
+      ...equipFilter,
       bookingStatus: {
         $in: ["WAITING_PAYMENT", "PAYMENT_REVIEW", "WAITING_APPROVAL", "APPROVED"],
       },
@@ -642,10 +654,9 @@ exports.getDryhouseAvailability = async (req, res) => {
     }
 
     const remainingCapacityKg = Math.max(0, TOTAL_CAPACITY_KG - bookedCapacityKg);
-    const occupancyPercent = Math.min(
-      100,
-      Math.round((bookedCapacityKg / TOTAL_CAPACITY_KG) * 100)
-    );
+    const occupancyPercent = isDryhouse
+      ? Math.min(100, Math.round((bookedCapacityKg / TOTAL_CAPACITY_KG) * 100))
+      : Math.min(100, Math.round((activeBookings.length / TOTAL_UNITS) * 100));
 
     let tierLabel = "0–30%";
     let discountPercent = 50;
@@ -666,17 +677,21 @@ exports.getDryhouseAvailability = async (req, res) => {
     }
 
     const reqKgNum = Number(requestedKg) || 0;
-    const isDateAvailable = isSystemAvailable && !isDateBlackedOut && remainingCapacityKg >= Math.max(MIN_VOLUME_KG, reqKgNum);
+    const isDateAvailable = isDryhouse
+      ? isSystemAvailable && !isDateBlackedOut && remainingCapacityKg >= Math.max(MIN_VOLUME_KG, reqKgNum)
+      : isSystemAvailable && !isDateBlackedOut && activeBookings.length < TOTAL_UNITS;
     let unavailableReason = "";
 
     if (!isSystemAvailable) {
       unavailableReason = maintenanceNote || `Fasilitas sedang ${systemStatus === "MAINTENANCE" ? "dalam Pemeliharaan (Maintenance)" : "Nonaktif Sementara"}.`;
     } else if (isDateBlackedOut) {
       unavailableReason = "Tanggal yang dipilih ditutup untuk operasional/pemeliharaan terjadwal PGE.";
-    } else if (remainingCapacityKg < MIN_VOLUME_KG) {
+    } else if (isDryhouse && remainingCapacityKg < MIN_VOLUME_KG) {
       unavailableReason = `Kapasitas penuh untuk jadwal tersebut (Sisa: ${remainingCapacityKg} kg). Silakan pilih tanggal lain.`;
-    } else if (reqKgNum > remainingCapacityKg) {
+    } else if (isDryhouse && reqKgNum > remainingCapacityKg) {
       unavailableReason = `Kapasitas tidak mencukupi. Sisa kuota: ${remainingCapacityKg} kg, sedangkan Anda meminta ${reqKgNum} kg.`;
+    } else if (!isDryhouse && activeBookings.length >= TOTAL_UNITS) {
+      unavailableReason = `Semua unit fasilitas (${TOTAL_UNITS} unit) telah terisi pada jadwal tersebut. Silakan pilih tanggal lain.`;
     }
 
     const facilityStatus =
@@ -684,9 +699,9 @@ exports.getDryhouseAvailability = async (req, res) => {
         ? "Pemeliharaan"
         : isDateBlackedOut
         ? "Jadwal Tutup"
-        : remainingCapacityKg < MIN_VOLUME_KG
+        : (isDryhouse ? remainingCapacityKg < MIN_VOLUME_KG : activeBookings.length >= TOTAL_UNITS)
         ? "Penuh"
-        : bookedCapacityKg > 0
+        : bookedCapacityKg > 0 || activeBookings.length > 0
         ? "Tersedia Sebagian"
         : "Tersedia Penuh";
 
@@ -701,6 +716,7 @@ exports.getDryhouseAvailability = async (req, res) => {
       const mEnd = new Date(mYear, mMonth - 1, daysInMonth, 23, 59, 59);
 
       const monthBookings = await GeoDirectBooking.find({
+        ...equipFilter,
         bookingStatus: {
           $in: ["WAITING_PAYMENT", "PAYMENT_REVIEW", "WAITING_APPROVAL", "APPROVED"],
         },
@@ -710,22 +726,36 @@ exports.getDryhouseAvailability = async (req, res) => {
 
       for (let day = 1; day <= daysInMonth; day++) {
         const dStr = `${mYear}-${String(mMonth).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-        const dayStart = new Date(dStr + "T00:00:00");
-        const dayEnd = new Date(dStr + "T23:59:59");
-
         const isBlack = blackoutDates.includes(dStr);
         let dayBooked = 0;
+        let dayOverlappingCount = 0;
+
         for (const mb of monthBookings) {
-          const bStart = new Date(mb.rentalSchedule.startDate);
-          const bEnd = new Date(mb.rentalSchedule.endDate);
-          if (bStart <= dayEnd && bEnd >= dayStart) {
-            dayBooked += Number(mb.productionNeeds?.rawMaterialKg || mb.productionNeeds?.volumeKg) || Number(mb.pricingSnapshot?.volumeKg) || 0;
+          const bStartStr = mb.rentalSchedule?.startDate instanceof Date
+            ? mb.rentalSchedule.startDate.toISOString().slice(0, 10)
+            : String(mb.rentalSchedule?.startDate || "").slice(0, 10);
+          const bEndStr = mb.rentalSchedule?.endDate instanceof Date
+            ? mb.rentalSchedule.endDate.toISOString().slice(0, 10)
+            : String(mb.rentalSchedule?.endDate || "").slice(0, 10);
+
+          if (bStartStr <= dStr && bEndStr >= dStr) {
+            dayOverlappingCount++;
+            const v =
+              Number(mb.productionNeeds?.rawMaterialKg || mb.productionNeeds?.volumeKg) ||
+              Number(mb.pricingSnapshot?.volumeKg) ||
+              0;
+            dayBooked += v;
           }
         }
 
         const dayRemaining = Math.max(0, TOTAL_CAPACITY_KG - dayBooked);
-        const dayOcc = Math.min(100, Math.round((dayBooked / TOTAL_CAPACITY_KG) * 100));
-        const dayFull = dayRemaining < MIN_VOLUME_KG;
+        const dayOcc = isDryhouse
+          ? Math.min(100, Math.round((dayBooked / TOTAL_CAPACITY_KG) * 100))
+          : Math.min(100, Math.round((dayOverlappingCount / TOTAL_UNITS) * 100));
+
+        const dayFull = isDryhouse
+          ? dayRemaining < MIN_VOLUME_KG || (TOTAL_CAPACITY_KG > 0 && dayRemaining === 0)
+          : dayOverlappingCount >= TOTAL_UNITS;
 
         dailyMap[dStr] = {
           date: dStr,
@@ -735,6 +765,7 @@ exports.getDryhouseAvailability = async (req, res) => {
           isAvailable: isSystemAvailable && !isBlack && !dayFull,
           isFull: dayFull,
           isMaintenance: isBlack || !isSystemAvailable,
+          overlappingCount: dayOverlappingCount,
         };
       }
     }
@@ -990,9 +1021,12 @@ exports.createBooking = async (req, res) => {
         });
       }
 
-      // Check overlapping bookings to prevent overbooking
+      // Check overlapping bookings to prevent overbooking for Dryhouse
       const overlappingBookings = await GeoDirectBooking.find({
-        equipment: equipment._id,
+        $or: [
+          { equipment: equipment._id },
+          { "equipmentSnapshot.code": equipment.code },
+        ],
         bookingStatus: {
           $in: ["WAITING_PAYMENT", "PAYMENT_REVIEW", "WAITING_APPROVAL", "APPROVED"],
         },
@@ -1015,11 +1049,32 @@ exports.createBooking = async (req, res) => {
         const sisaKg = Math.max(0, maxCapacity - activeBookedKg);
         return res.status(400).json({
           success: false,
-          message: `Kapasitas Dryhouse tidak mencukupi untuk jadwal tersebut. Sisa kapasitas: ${sisaKg} kg. Silakan sesuaikan volume atau pilih tanggal lain.`,
+          message: `Kapasitas Dryhouse tidak mencukupi untuk jadwal tersebut. Sisa kapasitas: ${sisaKg.toLocaleString("id-ID")} kg. Silakan sesuaikan volume atau pilih tanggal lain agar tidak bentrok.`,
         });
       }
 
       calcOccupancyPercent = Math.min(100, Math.round((activeBookedKg / maxCapacity) * 100));
+    } else {
+      // General Equipment (EQ-02 Dehydrator, EQ-03 Dry Tube, etc.)
+      const totalAvailableUnits = equipment.totalUnits || 1;
+      const overlappingBookings = await GeoDirectBooking.find({
+        $or: [
+          { equipment: equipment._id },
+          { "equipmentSnapshot.code": equipment.code },
+        ],
+        bookingStatus: {
+          $in: ["WAITING_PAYMENT", "PAYMENT_REVIEW", "WAITING_APPROVAL", "APPROVED"],
+        },
+        "rentalSchedule.startDate": { $lte: end },
+        "rentalSchedule.endDate": { $gte: start },
+      }).lean();
+
+      if (overlappingBookings.length >= totalAvailableUnits) {
+        return res.status(400).json({
+          success: false,
+          message: `Fasilitas ${equipment.name} sudah dibooking penuh pada tanggal tersebut (${overlappingBookings.length} dari ${totalAvailableUnits} unit terisi). Silakan pilih tanggal sewa lain agar tidak bentrok.`,
+        });
+      }
     }
 
     // Resolve Customer DP Balance
@@ -1297,6 +1352,77 @@ exports.getBookingDetail = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Gagal memuat detail booking: " + error.message,
+    });
+  }
+};
+
+exports.cancelOrDeleteBooking = async (req, res) => {
+  try {
+    const customerId = req.authUser?._id;
+    const { id } = req.params;
+
+    let booking = null;
+    if (mongoose.Types.ObjectId.isValid(id)) {
+      booking = await GeoDirectBooking.findById(id);
+    } else {
+      booking = await GeoDirectBooking.findOne({ bookingCode: id });
+    }
+
+    if (!booking) {
+      return res.status(404).json({
+        success: false,
+        message: "Data pengajuan sewa tidak ditemukan.",
+      });
+    }
+
+    const isAdmin = ["admin", "superadmin", "super_admin"].includes(
+      String(req.authUser?.role || "").toLowerCase()
+    );
+
+    if (String(booking.customer) !== String(customerId) && !isAdmin) {
+      return res.status(403).json({
+        success: false,
+        message: "Akses ditolak. Anda tidak berhak membatalkan pengajuan ini.",
+      });
+    }
+
+    // Only allow cancelling/deleting if payment has not been verified/approved
+    if (booking.paymentStatus === "VERIFIED" || booking.bookingStatus === "APPROVED") {
+      return res.status(400).json({
+        success: false,
+        message: "Pengajuan sewa yang sudah diverifikasi atau disetujui tidak dapat dihapus langsung. Silakan hubungi Admin PGE Kamojang.",
+      });
+    }
+
+    const bookingCode = booking.bookingCode;
+    await GeoDirectBooking.findByIdAndDelete(booking._id);
+
+    try {
+      await GeoDirectAuditLog.create({
+        action: "CUSTOMER_CANCELLED_BOOKING",
+        bookingId: booking._id,
+        bookingCode: bookingCode,
+        actor: customerId,
+        actorRole: isAdmin ? "admin" : "customer",
+        previousState: {
+          bookingStatus: booking.bookingStatus,
+          paymentStatus: booking.paymentStatus,
+        },
+        newState: {
+          bookingStatus: "DELETED",
+        },
+        notes: `Pengajuan sewa ${bookingCode} dibatalkan & dihapus oleh ${isAdmin ? "Admin" : "Customer"}. Kuota jadwal telah dilepaskan kembali.`,
+      });
+    } catch {}
+
+    return res.status(200).json({
+      success: true,
+      message: `Pengajuan sewa ${bookingCode} berhasil dibatalkan dan dihapus. Kuota jadwal telah dilepaskan kembali.`,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: "Gagal membatalkan pengajuan sewa: " + error.message,
     });
   }
 };
@@ -1589,6 +1715,7 @@ exports.adminGetDashboardStats = async (req, res) => {
       paymentReviewCount,
       waitingApprovalCount,
       approvedCount,
+      completedCount,
       rejectedCount,
     ] = await Promise.all([
       GeoDirectEquipment.countDocuments(),
@@ -1596,7 +1723,13 @@ exports.adminGetDashboardStats = async (req, res) => {
       GeoDirectBooking.countDocuments({ bookingStatus: "WAITING_PAYMENT" }),
       GeoDirectBooking.countDocuments({ bookingStatus: "PAYMENT_REVIEW" }),
       GeoDirectBooking.countDocuments({ bookingStatus: "WAITING_APPROVAL" }),
-      GeoDirectBooking.countDocuments({ bookingStatus: "APPROVED" }),
+      GeoDirectBooking.countDocuments({
+        bookingStatus: "APPROVED",
+        "dryingProgress.currentStage": { $ne: "COMPLETED" },
+      }),
+      GeoDirectBooking.countDocuments({
+        $or: [{ bookingStatus: "COMPLETED" }, { "dryingProgress.currentStage": "COMPLETED" }],
+      }),
       GeoDirectBooking.countDocuments({ bookingStatus: "REJECTED" }),
     ]);
 
@@ -1626,6 +1759,7 @@ exports.adminGetDashboardStats = async (req, res) => {
       paymentReviewCount,
       waitingApprovalCount,
       approvedCount,
+      completedCount,
       rejectedCount,
       totalGmv: financialAggregation[0]?.totalGmv || 0,
       totalVerifiedDp: financialAggregation[0]?.totalVerifiedDp || 0,
@@ -1649,7 +1783,17 @@ exports.adminGetAllBookings = async (req, res) => {
     const query = {};
 
     if (status && status !== "ALL") {
-      query.bookingStatus = status;
+      if (status === "COMPLETED") {
+        query.$or = [
+          { bookingStatus: "COMPLETED" },
+          { "dryingProgress.currentStage": "COMPLETED" },
+        ];
+      } else if (status === "APPROVED") {
+        query.bookingStatus = "APPROVED";
+        query["dryingProgress.currentStage"] = { $ne: "COMPLETED" };
+      } else {
+        query.bookingStatus = status;
+      }
     }
     if (paymentStatus && paymentStatus !== "ALL") {
       query.paymentStatus = paymentStatus;
@@ -2131,8 +2275,10 @@ exports.adminUpdateDryingProgress = async (req, res) => {
         }
         if (stage === "COMPLETED") {
           booking.bookingStatus = "COMPLETED";
+          booking.markModified("bookingStatus");
         }
       }
+      booking.markModified("dryingProgress");
     }
 
     if (initialWeightKg !== undefined && initialWeightKg !== null) {

@@ -385,19 +385,31 @@ export const AdminHomeHeroSection: React.FC<AdminHomeHeroSectionProps> = ({
     <View style={styles.container}>
       {/* 1. Header Banner Management */}
       <View style={styles.headerCard}>
-        <View style={styles.headerLeft}>
-          <View style={styles.iconCircle}>
-            <Sparkles size={20} color="#1B7A4E" />
+        <View style={styles.headerTopRow}>
+          <View style={styles.headerLeft}>
+            <View style={styles.iconCircle}>
+              <Sparkles size={20} color="#1B7A4E" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.headerTitle}>Konten Hero Beranda</Text>
+              <Text style={styles.headerSubtitle} numberOfLines={2}>
+                Atur foto/video promosi yang tampil di Beranda Customer
+              </Text>
+            </View>
           </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.headerTitle}>Konten Hero Beranda</Text>
-            <Text style={styles.headerSubtitle}>
-              Atur foto/video promosi yang tampil di Beranda Customer
-            </Text>
-          </View>
+          <TouchableOpacity
+            style={styles.headerRefreshBtn}
+            onPress={() => loadBanners()}
+            activeOpacity={0.75}
+            accessibilityRole="button"
+            accessibilityLabel="Refresh Data Hero"
+          >
+            <RefreshCw size={13} color="#1B7A4E" />
+            <Text style={styles.headerRefreshBtnText}>Refresh</Text>
+          </TouchableOpacity>
         </View>
 
-        {/* Action Button Row */}
+        {/* Action Button Row: 2 Clean Full-Width Action Buttons */}
         <View style={styles.actionButtonsRow}>
           <TouchableOpacity
             style={styles.primaryAddBtn}
@@ -406,15 +418,6 @@ export const AdminHomeHeroSection: React.FC<AdminHomeHeroSectionProps> = ({
           >
             <Plus size={16} color="#FFFFFF" strokeWidth={2.5} />
             <Text style={styles.primaryAddBtnText}>Tambah Hero</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.secondaryBtn}
-            onPress={() => loadBanners()}
-            activeOpacity={0.8}
-          >
-            <RefreshCw size={15} color="#1B7A4E" />
-            <Text style={styles.secondaryBtnText}>Refresh</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -429,33 +432,39 @@ export const AdminHomeHeroSection: React.FC<AdminHomeHeroSectionProps> = ({
       </View>
 
       {/* 2. Filter Bar */}
-      <View style={styles.filterRow}>
-        <TouchableOpacity
-          style={[styles.filterChip, activeFilter === "ALL" && styles.filterChipActive]}
-          onPress={() => setActiveFilter("ALL")}
+      <View style={{ marginBottom: 12 }}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterRow}
         >
-          <Text style={[styles.filterChipText, activeFilter === "ALL" && styles.filterChipTextActive]}>
-            Semua ({banners.length})
-          </Text>
-        </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.filterChip, activeFilter === "ALL" && styles.filterChipActive]}
+            onPress={() => setActiveFilter("ALL")}
+          >
+            <Text style={[styles.filterChipText, activeFilter === "ALL" && styles.filterChipTextActive]}>
+              Semua ({banners.length})
+            </Text>
+          </TouchableOpacity>
 
-        <TouchableOpacity
-          style={[styles.filterChip, activeFilter === "ACTIVE" && styles.filterChipActive]}
-          onPress={() => setActiveFilter("ACTIVE")}
-        >
-          <Text style={[styles.filterChipText, activeFilter === "ACTIVE" && styles.filterChipTextActive]}>
-            Aktif Tayang
-          </Text>
-        </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.filterChip, activeFilter === "ACTIVE" && styles.filterChipActive]}
+            onPress={() => setActiveFilter("ACTIVE")}
+          >
+            <Text style={[styles.filterChipText, activeFilter === "ACTIVE" && styles.filterChipTextActive]}>
+              Aktif Tayang ({banners.filter((b) => b.isActive).length})
+            </Text>
+          </TouchableOpacity>
 
-        <TouchableOpacity
-          style={[styles.filterChip, activeFilter === "INACTIVE" && styles.filterChipActive]}
-          onPress={() => setActiveFilter("INACTIVE")}
-        >
-          <Text style={[styles.filterChipText, activeFilter === "INACTIVE" && styles.filterChipTextActive]}>
-            Draft / Nonaktif
-          </Text>
-        </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.filterChip, activeFilter === "INACTIVE" && styles.filterChipActive]}
+            onPress={() => setActiveFilter("INACTIVE")}
+          >
+            <Text style={[styles.filterChipText, activeFilter === "INACTIVE" && styles.filterChipTextActive]}>
+              Draft / Nonaktif ({banners.filter((b) => !b.isActive).length})
+            </Text>
+          </TouchableOpacity>
+        </ScrollView>
       </View>
 
       {/* 3. Banner List */}
@@ -845,11 +854,34 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 2,
   },
+  headerTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    marginBottom: 14,
+  },
   headerLeft: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    marginBottom: 14,
+  },
+  headerRefreshBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: "#F1F5F9",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 10,
+  },
+  headerRefreshBtnText: {
+    fontSize: 11.5,
+    fontWeight: "700",
+    color: "#0D7A53",
   },
   iconCircle: {
     width: 42,
@@ -871,50 +903,38 @@ const styles = StyleSheet.create({
   },
   actionButtonsRow: {
     flexDirection: "row",
+    alignItems: "center",
     gap: 8,
   },
   primaryAddBtn: {
-    flex: 1.2,
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
     backgroundColor: "#1B7A4E",
-    paddingVertical: 10,
+    paddingVertical: 11,
     borderRadius: 12,
   },
   primaryAddBtnText: {
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: "800",
     color: "#FFFFFF",
   },
-  secondaryBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 5,
-    backgroundColor: "#F1F5F9",
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 12,
-  },
-  secondaryBtnText: {
-    fontSize: 11.5,
-    fontWeight: "700",
-    color: "#1B7A4E",
-  },
   previewBtn: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 5,
+    gap: 6,
     backgroundColor: "#E0F2FE",
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingVertical: 11,
     borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#BAE6FD",
   },
   previewBtnText: {
-    fontSize: 11.5,
+    fontSize: 12.5,
     fontWeight: "700",
     color: "#0284C7",
   },

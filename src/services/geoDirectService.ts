@@ -21,6 +21,12 @@ export interface GeoProductionParameter {
   helperText?: string;
 }
 
+export interface GeoFeatureItem {
+  title: string;
+  desc: string;
+  icon?: string;
+}
+
 export interface GeoDirectEquipment {
   _id: string;
   code: string;
@@ -34,11 +40,14 @@ export interface GeoDirectEquipment {
   maxCapacityKgPerDay?: number;
   totalUnits?: number;
   maxBatchCapacityKg?: number;
+  features?: GeoFeatureItem[];
+  patentNumber?: string;
   systemStatus?: "OPERATIONAL" | "MAINTENANCE" | "OFFLINE";
   maintenanceNote?: string;
   blackoutDates?: string[];
   rentalTerms: string;
   imageUrl?: string;
+  galleryImages?: string[];
   isAvailable: boolean;
   isActive: boolean;
   basePrice: number;
@@ -88,6 +97,7 @@ export interface GeoDirectDryingProgress {
   currentStage: DryingStage;
   coffeeType?: string;
   dryingMethod?: string;
+  dryingMethodName?: string;
   initialWeightKg?: number;
   finalWeightKg?: number;
   moistureContentPercent?: number;
@@ -288,6 +298,7 @@ export interface GeoDirectDashboardStats {
   paymentReviewCount: number;
   waitingApprovalCount: number;
   approvedCount: number;
+  completedCount?: number;
   rejectedCount: number;
   totalGmv: number;
   totalVerifiedDp: number;
@@ -488,6 +499,7 @@ export async function resubmitBooking(
 }
 
 export interface FetchDryhouseAvailabilityParams {
+  equipmentId?: string;
   date?: string;
   startDate?: string;
   endDate?: string;
@@ -503,6 +515,7 @@ export async function fetchDryhouseAvailability(
     query = `?date=${encodeURIComponent(params)}`;
   } else if (params && typeof params === "object") {
     const qParts: string[] = [];
+    if (params.equipmentId) qParts.push(`equipmentId=${encodeURIComponent(params.equipmentId)}`);
     if (params.date) qParts.push(`date=${encodeURIComponent(params.date)}`);
     if (params.startDate) qParts.push(`startDate=${encodeURIComponent(params.startDate)}`);
     if (params.endDate) qParts.push(`endDate=${encodeURIComponent(params.endDate)}`);
@@ -524,6 +537,12 @@ export async function fetchCustomerDpBalance(): Promise<{
   history: GeoDirectDpLedgerItem[];
 }> {
   return await apiRequest<{ balance: number; history: GeoDirectDpLedgerItem[] }>("/geo-direct/dp-balance");
+}
+
+export async function cancelOrDeleteBooking(bookingId: string): Promise<{ success: boolean; message: string }> {
+  return await apiRequest<{ success: boolean; message: string }>(`/geo-direct/bookings/${bookingId}`, {
+    method: "DELETE",
+  });
 }
 
 // ==========================================

@@ -43,7 +43,7 @@ import {
   GeoDirectBooking,
   GeoPaymentMethodsConfig,
 } from "../../../services/geoDirectService";
-import { getApiUrl, getStoredAuthToken, uploadFileToBackend } from "../../../services/api";
+import { getApiUrl, getStoredAuthToken, uploadFileToBackend, API_BASE_URL } from "../../../services/api";
 import { rp } from "../../../utils/formatters";
 import { GeoDirectInvoiceModal } from "./GeoDirectInvoiceModal";
 
@@ -74,6 +74,28 @@ export const GeoDirectPaymentScreen: React.FC<GeoDirectPaymentScreenProps> = ({
 
   // Invoice Modal
   const [invoiceModalVisible, setInvoiceModalVisible] = useState(false);
+
+  const resolvePaymentProofUrl = (rawUrl?: string): string => {
+    if (!rawUrl) return "";
+    let url = rawUrl.trim();
+    if (url.startsWith("data:") || url.startsWith("blob:") || url.startsWith("file:")) return url;
+
+    const apiHost = (API_BASE_URL || "").replace(/\/api\/?$/, "");
+
+    if (url.includes("localhost:5000") || url.includes("127.0.0.1:5000")) {
+      if (Platform.OS === "android") {
+        url = url.replace(/localhost|127\.0\.0\.1/, "10.0.2.2");
+      } else if (apiHost && !apiHost.includes("localhost") && !apiHost.includes("127.0.0.1")) {
+        url = url.replace(/http:\/\/(localhost|127\.0\.0\.1):5000/, apiHost);
+      }
+    }
+
+    if (url.startsWith("/")) {
+      url = `${apiHost || "http://localhost:5000"}${url}`;
+    }
+
+    return url;
+  };
 
   const loadData = useCallback(async () => {
     if (!bookingId) return;
@@ -139,7 +161,8 @@ export const GeoDirectPaymentScreen: React.FC<GeoDirectPaymentScreenProps> = ({
   const uploadImageFile = async (uri: string, base64?: string): Promise<string | null> => {
     try {
       setUploading(true);
-      const filename = uri.split("/").pop() || `payment_proof_${Date.now()}.jpg`;
+      const rawName = uri.split("/").pop() || `payment_proof_${Date.now()}.jpg`;
+      const filename = rawName.includes(".") ? rawName : `${rawName}.jpg`;
       const match = /\.(\w+)$/.exec(filename);
       const type = match ? `image/${match[1]}` : "image/jpeg";
 
@@ -441,7 +464,7 @@ export const GeoDirectPaymentScreen: React.FC<GeoDirectPaymentScreenProps> = ({
               {/* Preview Box */}
               {selectedProofUri || uploadedProofUrl ? (
                 <View style={styles.proofPreviewBox}>
-                  <Image source={{ uri: selectedProofUri || uploadedProofUrl }} style={styles.proofPreviewImg} resizeMode="contain" />
+                  <Image source={{ uri: resolvePaymentProofUrl(selectedProofUri || uploadedProofUrl) }} style={styles.proofPreviewImg} resizeMode="contain" />
                   {uploading && (
                     <View style={styles.uploadingOverlay}>
                       <ActivityIndicator size="small" color="#0D7A53" />

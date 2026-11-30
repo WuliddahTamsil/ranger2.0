@@ -80,6 +80,20 @@ const geoDirectEquipmentSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+    galleryImages: [{
+      type: String,
+    }],
+    features: [
+      {
+        title: { type: String, default: "" },
+        desc: { type: String, default: "" },
+        icon: { type: String, default: "thermometer" },
+      },
+    ],
+    patentNumber: {
+      type: String,
+      default: "IDS000008612",
+    },
     isAvailable: {
       type: Boolean,
       default: true,

@@ -2525,175 +2525,64 @@ export const AdminHomeScreen: React.FC<AdminHomeProps> = ({ navigate, authAccoun
         return (
           <View style={{ width: "100%", paddingBottom: 24 }}>
             {/* Top CMS Switcher */}
-            <View style={{ paddingHorizontal: 0, paddingTop: 4, paddingBottom: 6 }}>
+            <View style={{ paddingTop: 12, paddingBottom: 6 }}>
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={{
                   flexDirection: "row",
-                  backgroundColor: "#E2E8F0",
-                  borderRadius: 14,
-                  padding: 4,
-                  gap: 4,
-                  paddingRight: 14,
+                  paddingHorizontal: 16,
+                  gap: 8,
+                  alignItems: "center",
                 }}
                 style={{ flexGrow: 0 }}
               >
-                <TouchableOpacity
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: 6,
-                    paddingHorizontal: 14,
-                    paddingVertical: 8,
-                    borderRadius: 10,
-                    flexShrink: 0,
-                    backgroundColor: adminCmsSubTab === "HERO" ? "#FFFFFF" : "transparent",
-                    shadowColor: adminCmsSubTab === "HERO" ? "#000" : "transparent",
-                    shadowOpacity: adminCmsSubTab === "HERO" ? 0.08 : 0,
-                    shadowRadius: 3,
-                    elevation: adminCmsSubTab === "HERO" ? 2 : 0,
-                  }}
-                  onPress={() => setAdminCmsSubTab("HERO")}
-                  activeOpacity={0.8}
-                >
-                  <Sparkles size={14} color={adminCmsSubTab === "HERO" ? "#0D7A53" : "#64748B"} />
-                  <Text
-                    style={{
-                      fontSize: 12,
-                      fontWeight: adminCmsSubTab === "HERO" ? "700" : "600",
-                      color: adminCmsSubTab === "HERO" ? "#0D7A53" : "#64748B",
-                    }}
-                  >
-                    Hero Beranda
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: 6,
-                    paddingHorizontal: 14,
-                    paddingVertical: 8,
-                    borderRadius: 10,
-                    flexShrink: 0,
-                    backgroundColor: adminCmsSubTab === "INFO_HUB" ? "#FFFFFF" : "transparent",
-                    shadowColor: adminCmsSubTab === "INFO_HUB" ? "#000" : "transparent",
-                    shadowOpacity: adminCmsSubTab === "INFO_HUB" ? 0.08 : 0,
-                    shadowRadius: 3,
-                    elevation: adminCmsSubTab === "INFO_HUB" ? 2 : 0,
-                  }}
-                  onPress={() => setAdminCmsSubTab("INFO_HUB")}
-                  activeOpacity={0.8}
-                >
-                  <Building2 size={14} color={adminCmsSubTab === "INFO_HUB" ? "#0D7A53" : "#64748B"} />
-                  <Text
-                    style={{
-                      fontSize: 12,
-                      fontWeight: adminCmsSubTab === "INFO_HUB" ? "700" : "600",
-                      color: adminCmsSubTab === "INFO_HUB" ? "#0D7A53" : "#64748B",
-                    }}
-                  >
-                    PGE Info Hub
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: 6,
-                    paddingHorizontal: 14,
-                    paddingVertical: 8,
-                    borderRadius: 10,
-                    flexShrink: 0,
-                    backgroundColor: adminCmsSubTab === "GEO_DIRECT" ? "#FFFFFF" : "transparent",
-                    shadowColor: adminCmsSubTab === "GEO_DIRECT" ? "#000" : "transparent",
-                    shadowOpacity: adminCmsSubTab === "GEO_DIRECT" ? 0.08 : 0,
-                    shadowRadius: 3,
-                    elevation: adminCmsSubTab === "GEO_DIRECT" ? 2 : 0,
-                  }}
-                  onPress={() => setAdminCmsSubTab("GEO_DIRECT")}
-                  activeOpacity={0.8}
-                >
-                  <Flame size={14} color={adminCmsSubTab === "GEO_DIRECT" ? "#0D7A53" : "#64748B"} />
-                  <Text
-                    style={{
-                      fontSize: 12,
-                      fontWeight: adminCmsSubTab === "GEO_DIRECT" ? "700" : "600",
-                      color: adminCmsSubTab === "GEO_DIRECT" ? "#0D7A53" : "#64748B",
-                    }}
-                  >
-                    Geo Direct
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: 6,
-                    paddingHorizontal: 14,
-                    paddingVertical: 8,
-                    borderRadius: 10,
-                    flexShrink: 0,
-                    backgroundColor: adminCmsSubTab === "GEO_HEAT" ? "#FFFFFF" : "transparent",
-                    shadowColor: adminCmsSubTab === "GEO_HEAT" ? "#000" : "transparent",
-                    shadowOpacity: adminCmsSubTab === "GEO_HEAT" ? 0.08 : 0,
-                    shadowRadius: 3,
-                    elevation: adminCmsSubTab === "GEO_HEAT" ? 2 : 0,
-                  }}
-                  onPress={() => setAdminCmsSubTab("GEO_HEAT")}
-                  activeOpacity={0.8}
-                >
-                  <Flame size={14} color={adminCmsSubTab === "GEO_HEAT" ? "#C2410C" : "#64748B"} />
-                  <Text
-                    style={{
-                      fontSize: 12,
-                      fontWeight: adminCmsSubTab === "GEO_HEAT" ? "700" : "600",
-                      color: adminCmsSubTab === "GEO_HEAT" ? "#C2410C" : "#64748B",
-                    }}
-                  >
-                    Geo-Heat
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: 6,
-                    paddingHorizontal: 14,
-                    paddingVertical: 8,
-                    borderRadius: 10,
-                    flexShrink: 0,
-                    backgroundColor: adminCmsSubTab === "VOUCHER_POINT" ? "#FFFFFF" : "transparent",
-                    shadowColor: adminCmsSubTab === "VOUCHER_POINT" ? "#000" : "transparent",
-                    shadowOpacity: adminCmsSubTab === "VOUCHER_POINT" ? 0.08 : 0,
-                    shadowRadius: 3,
-                    elevation: adminCmsSubTab === "VOUCHER_POINT" ? 2 : 0,
-                  }}
-                  onPress={() => setAdminCmsSubTab("VOUCHER_POINT")}
-                  activeOpacity={0.8}
-                >
-                  <Tag size={14} color={adminCmsSubTab === "VOUCHER_POINT" ? "#0D7A53" : "#64748B"} />
-                  <Text
-                    style={{
-                      fontSize: 12,
-                      fontWeight: adminCmsSubTab === "VOUCHER_POINT" ? "700" : "600",
-                      color: adminCmsSubTab === "VOUCHER_POINT" ? "#0D7A53" : "#64748B",
-                    }}
-                    numberOfLines={1}
-                  >
-                    Voucher & Poin
-                  </Text>
-                </TouchableOpacity>
+                {[
+                  { key: "HERO", label: "Hero Beranda", icon: Sparkles },
+                  { key: "INFO_HUB", label: "PGE Info Hub", icon: Building2 },
+                  { key: "GEO_DIRECT", label: "Geo-Direct", icon: Flame },
+                  { key: "GEO_HEAT", label: "Geo-Heat", icon: Flame },
+                  { key: "VOUCHER_POINT", label: "Voucher & Poin", icon: Tag },
+                ].map((tab) => {
+                  const active = adminCmsSubTab === tab.key;
+                  const Icon = tab.icon;
+                  const isGeoHeat = tab.key === "GEO_HEAT";
+                  const activeColor = isGeoHeat ? "#C2410C" : "#0D7A53";
+                  return (
+                    <TouchableOpacity
+                      key={tab.key}
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 6,
+                        paddingHorizontal: 14,
+                        paddingVertical: 10,
+                        borderRadius: 12,
+                        backgroundColor: active ? "#FFFFFF" : "#F1F5F9",
+                        borderWidth: 1,
+                        borderColor: active ? activeColor : "#E2E8F0",
+                        shadowColor: active ? activeColor : "#000",
+                        shadowOpacity: active ? 0.08 : 0.02,
+                        shadowRadius: 3,
+                        elevation: active ? 2 : 0,
+                      }}
+                      onPress={() => setAdminCmsSubTab(tab.key as any)}
+                      activeOpacity={0.8}
+                    >
+                      <Icon size={14} color={active ? activeColor : "#64748B"} />
+                      <Text
+                        style={{
+                          fontSize: 12.5,
+                          fontWeight: active ? "700" : "600",
+                          color: active ? activeColor : "#64748B",
+                        }}
+                      >
+                        {tab.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
               </ScrollView>
             </View>
 

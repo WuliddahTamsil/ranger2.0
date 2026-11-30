@@ -25,6 +25,7 @@ import {
   TextInput,
   PanResponder,
   Alert,
+  Modal,
 } from "react-native";
 import {
   ArrowLeft,
@@ -37,6 +38,7 @@ import {
   Info,
   Calendar,
   ChevronRight,
+  ChevronLeft,
   Calculator,
   Percent,
   Check,
@@ -47,6 +49,9 @@ import {
   ArrowRight,
   TrendingUp,
   AlertCircle,
+  Camera,
+  Maximize2,
+  X,
 } from "lucide-react-native";
 import { Nav } from "../../../types";
 import {
@@ -56,6 +61,7 @@ import {
   GeoDirectDryhouseAvailability,
 } from "../../../services/geoDirectService";
 import { rp } from "../../../utils/formatters";
+import { DRYHOUSE_PHOTOS, resolveGeoDirectPhotoSource } from "./geoDirectAssets";
 
 interface GeoDirectDetailScreenProps extends Nav {
   routeParams?: {
@@ -151,6 +157,10 @@ export const GeoDirectDetailScreen: React.FC<GeoDirectDetailScreenProps> = ({
   const [equipment, setEquipment] = useState<GeoDirectEquipment | null>(null);
   const [availability, setAvailability] = useState<GeoDirectDryhouseAvailability | null>(null);
   const [loading, setLoading] = useState(true);
+
+  // Authentic Photo Showcase Gallery State
+  const [activePhotoIdx, setActivePhotoIdx] = useState<number>(0);
+  const [isPhotoModalOpen, setIsPhotoModalOpen] = useState<boolean>(false);
 
   // Drying Method Selection
   const [selectedMethod, setSelectedMethod] = useState<string>("Geothermal Wash");
@@ -272,6 +282,45 @@ export const GeoDirectDetailScreen: React.FC<GeoDirectDetailScreenProps> = ({
     })();
   }, [equipmentId]);
 
+  // Dynamic configuration synchronized with Admin database
+  const totalFacilityUnits = equipment?.totalUnits || availability?.totalUnits || 4;
+  const maxBatchCapacityKg =
+    equipment?.maxBatchCapacityKg ||
+    availability?.maxCapacityKg ||
+    (availability as any)?.totalMaxCapacityKg ||
+    6000;
+
+  // Dynamic photo showcase derived from equipment gallery, image URL, or default PGE assets
+  const displayPhotos = useMemo(() => {
+    if (equipment?.galleryImages && equipment.galleryImages.length > 0) {
+      return equipment.galleryImages.map((imgUri, idx) => {
+        const fallback = DRYHOUSE_PHOTOS[idx % DRYHOUSE_PHOTOS.length] || DRYHOUSE_PHOTOS[0];
+        return {
+          id: `gallery_${idx}`,
+          source: resolveGeoDirectPhotoSource(imgUri),
+          tag: fallback.tag || "Fasilitas CoE",
+          title: fallback.title || `Foto Fasilitas ${idx + 1}`,
+          subtitle: fallback.subtitle || "PGE Area Kamojang",
+          description: fallback.description || equipment.description,
+        };
+      });
+    }
+    if (equipment?.imageUrl && equipment.imageUrl.trim() !== "") {
+      return [
+        {
+          id: "custom_main",
+          source: resolveGeoDirectPhotoSource(equipment.imageUrl),
+          tag: "Fasilitas Utama",
+          title: equipment.name,
+          subtitle: "PGE Area Kamojang",
+          description: equipment.description,
+        },
+        ...DRYHOUSE_PHOTOS.slice(1),
+      ];
+    }
+    return DRYHOUSE_PHOTOS;
+  }, [equipment]);
+
   // Synchronized volume text input handler with strict minimum validation
   const handleVolumeTextChange = (text: string) => {
     const cleaned = text.replace(/[^0-9]/g, "");
@@ -293,8 +342,10 @@ export const GeoDirectDetailScreen: React.FC<GeoDirectDetailScreenProps> = ({
       return;
     }
 
-    if (parsed > 6000) {
-      setVolumeError(`Volume ${parsed.toLocaleString("id-ID")} kg melebihi kapasitas maksimal fasilitas (6.000 kg).`);
+    if (parsed > maxBatchCapacityKg) {
+      setVolumeError(
+        `Volume ${parsed.toLocaleString("id-ID")} kg melebihi kapasitas maksimal fasilitas (${maxBatchCapacityKg.toLocaleString("id-ID")} kg).`
+      );
       return;
     }
 
@@ -316,13 +367,13 @@ export const GeoDirectDetailScreen: React.FC<GeoDirectDetailScreenProps> = ({
       setVolumeKg(100);
       setVolumeInputText("100");
       setVolumeError(null);
-    } else if (parsed > 6000) {
+    } else if (parsed > maxBatchCapacityKg) {
       Alert.alert(
         "Volume Melebihi Kapasitas Maksimal",
-        "Kapasitas total fasilitas Dry House adalah maksimal 6.000 kg per batch.\n\nNilai otomatis disesuaikan ke 6.000 kg."
+        `Kapasitas total fasilitas Dry House adalah maksimal ${maxBatchCapacityKg.toLocaleString("id-ID")} kg per batch.\n\nNilai otomatis disesuaikan ke ${maxBatchCapacityKg.toLocaleString("id-ID")} kg.`
       );
-      setVolumeKg(6000);
-      setVolumeInputText("6000");
+      setVolumeKg(maxBatchCapacityKg);
+      setVolumeInputText(String(maxBatchCapacityKg));
       setVolumeError(null);
     } else {
       setVolumeKg(parsed);
@@ -340,9 +391,9 @@ export const GeoDirectDetailScreen: React.FC<GeoDirectDetailScreenProps> = ({
   // Slider Touch / Drag handler for Native & Web
   const updateVolumeFromRatio = (ratio: number) => {
     const clampedRatio = Math.max(0, Math.min(1, ratio));
-    const rawVal = 100 + clampedRatio * (6000 - 100);
+    const rawVal = 100 + clampedRatio * (maxBatchCapacityKg - 100);
     const stepped = Math.round(rawVal / 50) * 50;
-    const finalVal = Math.max(100, Math.min(6000, stepped));
+    const finalVal = Math.max(100, Math.min(maxBatchCapacityKg, stepped));
     setVolumeKg(finalVal);
     setVolumeInputText(String(finalVal));
     setVolumeError(null);
@@ -377,10 +428,10 @@ export const GeoDirectDetailScreen: React.FC<GeoDirectDetailScreenProps> = ({
       return;
     }
 
-    if (parsed > 6000) {
+    if (parsed > maxBatchCapacityKg) {
       Alert.alert(
         "Kapasitas Melebihi Batas Maksimal",
-        "Maksimal kapasitas pengeringan fasilitas Dry House adalah 6.000 kg per batch. Silakan kurangi volume pesanan."
+        `Maksimal kapasitas pengeringan fasilitas Dry House adalah ${maxBatchCapacityKg.toLocaleString("id-ID")} kg per batch. Silakan kurangi volume pesanan.`
       );
       return;
     }
@@ -450,7 +501,7 @@ export const GeoDirectDetailScreen: React.FC<GeoDirectDetailScreenProps> = ({
 
   const sliderFillPercent = isVolumeEmpty
     ? 0
-    : ((Math.max(100, Math.min(6000, volumeKg)) - 100) / (6000 - 100)) * 100;
+    : ((Math.max(100, Math.min(maxBatchCapacityKg, volumeKg)) - 100) / (maxBatchCapacityKg - 100)) * 100;
 
   return (
     <View style={styles.container}>
@@ -521,6 +572,87 @@ export const GeoDirectDetailScreen: React.FC<GeoDirectDetailScreenProps> = ({
         scrollEventThrottle={16}
       >
         {/* =======================================================
+            PHOTO SHOWCASE GALLERY (FOTO ASLI FASILITAS COE)
+        ======================================================== */}
+        <View style={styles.photoShowcaseContainer}>
+          {/* Main Photo Card */}
+          <TouchableOpacity
+            style={styles.mainPhotoCard}
+            activeOpacity={0.92}
+            onPress={() => setIsPhotoModalOpen(true)}
+          >
+            <Image
+              source={displayPhotos[activePhotoIdx]?.source || DRYHOUSE_PHOTOS[0].source}
+              style={styles.mainPhotoImage}
+              resizeMode="cover"
+            />
+
+            {/* Top Badges Row */}
+            <View style={styles.photoTopBadgesRow}>
+              <View style={styles.photoTagBadge}>
+                <Camera size={12} color="#FFFFFF" />
+                <Text style={styles.photoTagBadgeText}>
+                  {displayPhotos[activePhotoIdx]?.tag || "Fasilitas CoE"}
+                </Text>
+              </View>
+
+              <View style={styles.photoRightBadges}>
+                <View style={styles.photoCounterBadge}>
+                  <Text style={styles.photoCounterBadgeText}>
+                    {activePhotoIdx + 1} / {displayPhotos.length}
+                  </Text>
+                </View>
+                <View style={styles.zoomPill}>
+                  <Maximize2 size={12} color="#FFFFFF" />
+                  <Text style={styles.zoomPillText}>Perbesar</Text>
+                </View>
+              </View>
+            </View>
+
+            {/* Bottom Caption Overlay */}
+            <View style={styles.photoCaptionBar}>
+              <Text style={styles.photoCaptionTitle} numberOfLines={1}>
+                {displayPhotos[activePhotoIdx]?.title || equipment?.name || "Geothermal Dry House"}
+              </Text>
+              <Text style={styles.photoCaptionSubtitle} numberOfLines={1}>
+                {displayPhotos[activePhotoIdx]?.subtitle || "PGE Area Kamojang Center of Excellence"}
+              </Text>
+            </View>
+          </TouchableOpacity>
+
+          {/* Horizontal Thumbnail Strip */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.thumbnailStripInner}
+            style={styles.thumbnailStrip}
+          >
+            {displayPhotos.map((photo, idx) => {
+              const isActive = activePhotoIdx === idx;
+              return (
+                <TouchableOpacity
+                  key={photo.id || `photo_${idx}`}
+                  style={[styles.thumbItem, isActive && styles.thumbItemActive]}
+                  onPress={() => setActivePhotoIdx(idx)}
+                  activeOpacity={0.8}
+                >
+                  <Image source={photo.source} style={styles.thumbImage} resizeMode="cover" />
+                  {isActive && <View style={styles.thumbActiveIndicator} />}
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+
+          {/* Official Patent & Certification Banner */}
+          <View style={styles.patentInfoBar}>
+            <ShieldCheck size={16} color="#0D7A53" />
+            <Text style={styles.patentInfoText}>
+              Inovasi Pengering Kopi Pertama di Dunia • Paten No: {equipment?.patentNumber || "IDS000008612"} (PGE CoE)
+            </Text>
+          </View>
+        </View>
+
+        {/* =======================================================
             SECTION 1: INFORMASI & VALUE PROPOSITION LAYANAN
         ======================================================== */}
         <View
@@ -538,30 +670,46 @@ export const GeoDirectDetailScreen: React.FC<GeoDirectDetailScreenProps> = ({
             </View>
           </View>
 
-          <Text style={styles.serviceName}>Geothermal Dry House</Text>
+          <Text style={styles.serviceName}>{equipment?.name || "Geothermal Dry House"}</Text>
           <Text style={styles.valueProposition}>
-            Layanan pemanfaatan fasilitas pengeringan berbasis energi panas bumi yang memungkinkan petani,
-            koperasi, dan pelaku UMKM mengakses teknologi pengeringan secara praktis, terukur, dan efisien
-            melalui pemesanan digital.
+            {equipment?.description ||
+              "Layanan pemanfaatan fasilitas pengeringan berbasis energi panas bumi yang memungkinkan petani, koperasi, dan pelaku UMKM mengakses teknologi pengeringan secara praktis, terukur, dan efisien melalui pemesanan digital."}
           </Text>
 
-          {/* Key Advantages */}
+          {/* Key Advantages (Dynamic Features configured by Admin) */}
           <View style={styles.advantagesGrid}>
-            <View style={styles.advantageCard}>
-              <ThermometerSun size={18} color="#FFFFFF" />
-              <Text style={styles.advantageTitle}>Suhu Terkontrol</Text>
-              <Text style={styles.advantageDesc}>Suhu konstan 40–50°C tanpa risiko kegosongan</Text>
-            </View>
-            <View style={styles.advantageCard}>
-              <SunMedium size={18} color="#FFFFFF" />
-              <Text style={styles.advantageTitle}>Bebas Cuaca</Text>
-              <Text style={styles.advantageDesc}>Terlindung dari hujan, debu, & over-fermentasi</Text>
-            </View>
-            <View style={styles.advantageCard}>
-              <Sparkles size={18} color="#FFFFFF" />
-              <Text style={styles.advantageTitle}>Mutu Specialty</Text>
-              <Text style={styles.advantageDesc}>Meningkatkan cup quality dan keseragaman green bean</Text>
-            </View>
+            {(equipment?.features && equipment.features.length >= 3
+              ? equipment.features
+              : [
+                  {
+                    title: "Suhu Terkontrol",
+                    desc: "Suhu konstan 40–50°C tanpa risiko kegosongan",
+                    icon: "thermometer",
+                  },
+                  {
+                    title: "Bebas Cuaca",
+                    desc: "Terlindung dari hujan, debu, & over-fermentasi",
+                    icon: "sun",
+                  },
+                  {
+                    title: "Mutu Specialty",
+                    desc: "Meningkatkan cup quality dan keseragaman green bean",
+                    icon: "sparkles",
+                  },
+                ]
+            ).map((feat, fIdx) => (
+              <View key={`feat_${fIdx}`} style={styles.advantageCard}>
+                {fIdx === 0 ? (
+                  <ThermometerSun size={18} color="#FFFFFF" />
+                ) : fIdx === 1 ? (
+                  <SunMedium size={18} color="#FFFFFF" />
+                ) : (
+                  <Sparkles size={18} color="#FFFFFF" />
+                )}
+                <Text style={styles.advantageTitle}>{feat.title}</Text>
+                <Text style={styles.advantageDesc}>{feat.desc}</Text>
+              </View>
+            ))}
           </View>
         </View>
 
@@ -584,20 +732,25 @@ export const GeoDirectDetailScreen: React.FC<GeoDirectDetailScreenProps> = ({
           <View style={styles.availabilityGrid}>
             <View style={styles.availStatCard}>
               <Text style={styles.availStatLabel}>Jumlah Fasilitas</Text>
-              <Text style={styles.availStatVal}>{availability?.totalUnits || 4} Unit</Text>
+              <Text style={styles.availStatVal}>{totalFacilityUnits} Unit</Text>
               <Text style={styles.availStatSub}>Dry House terpasang</Text>
             </View>
             <View style={styles.availStatCard}>
               <Text style={styles.availStatLabel}>Kapasitas Maksimal</Text>
               <Text style={styles.availStatVal}>
-                {(availability?.maxCapacityKg ?? (availability as any)?.totalMaxCapacityKg ?? 6000).toLocaleString("id-ID")} kg
+                {maxBatchCapacityKg.toLocaleString("id-ID")} kg
               </Text>
               <Text style={styles.availStatSub}>Per batch pengeringan</Text>
             </View>
             <View style={styles.availStatCard}>
               <Text style={styles.availStatLabel}>Telah Terisi</Text>
               <Text style={[styles.availStatVal, { color: "#B45309" }]}>
-                {(availability?.currentOccupancyKg ?? (availability as any)?.bookedCapacityKg ?? 0).toLocaleString("id-ID")} kg
+                {(
+                  availability?.currentOccupancyKg ??
+                  (availability as any)?.bookedCapacityKg ??
+                  0
+                ).toLocaleString("id-ID")}{" "}
+                kg
               </Text>
               <Text style={styles.availStatSub}>
                 Okupansi {availability?.occupancyPercent ?? 0}%
@@ -606,7 +759,14 @@ export const GeoDirectDetailScreen: React.FC<GeoDirectDetailScreenProps> = ({
             <View style={styles.availStatCard}>
               <Text style={styles.availStatLabel}>Sisa Kapasitas</Text>
               <Text style={[styles.availStatVal, { color: "#0D7A53" }]}>
-                {(availability?.remainingCapacityKg || 6000).toLocaleString("id-ID")} kg
+                {Math.max(
+                  0,
+                  maxBatchCapacityKg -
+                    (availability?.bookedCapacityKg ??
+                      availability?.currentOccupancyKg ??
+                      0)
+                ).toLocaleString("id-ID")}{" "}
+                kg
               </Text>
               <Text style={styles.availStatSub}>Tersedia untuk dipesan</Text>
             </View>
@@ -711,8 +871,8 @@ export const GeoDirectDetailScreen: React.FC<GeoDirectDetailScreenProps> = ({
                 {volumeError
                   ? "Batas Min. 100 kg"
                   : volumeInputText
-                  ? `${volumeKg.toLocaleString("id-ID")} kg`
-                  : "— kg"}
+                    ? `${volumeKg.toLocaleString("id-ID")} kg`
+                    : "— kg"}
               </Text>
             </View>
 
@@ -755,7 +915,7 @@ export const GeoDirectDetailScreen: React.FC<GeoDirectDetailScreenProps> = ({
                 <input
                   type="range"
                   min="100"
-                  max="6000"
+                  max={String(maxBatchCapacityKg)}
                   step="50"
                   value={isVolumeEmpty ? 100 : volumeKg}
                   onChange={(e) => {
@@ -801,35 +961,39 @@ export const GeoDirectDetailScreen: React.FC<GeoDirectDetailScreenProps> = ({
 
               <View style={styles.sliderScaleRow}>
                 <Text style={styles.scaleText}>Minimal: 100 kg</Text>
-                <Text style={styles.scaleText}>Maksimal: 6.000 kg</Text>
+                <Text style={styles.scaleText}>
+                  Maksimal: {maxBatchCapacityKg.toLocaleString("id-ID")} kg
+                </Text>
               </View>
             </View>
 
             {/* Quick Step Buttons */}
             <View style={styles.quickButtonsRow}>
-              {[100, 250, 500, 1000, 2500, 6000].map((stepVal) => {
-                const isChipActive = volumeInputText !== "" && volumeKg === stepVal;
-                return (
-                  <TouchableOpacity
-                    key={stepVal}
-                    style={[
-                      styles.quickBtn,
-                      isChipActive && styles.quickBtnActive,
-                    ]}
-                    onPress={() => handleQuickVolumeSelect(stepVal)}
-                    activeOpacity={0.75}
-                  >
-                    <Text
+              {[100, 250, 500, 1000, 2500, maxBatchCapacityKg]
+                .filter((v, i, a) => a.indexOf(v) === i && v <= maxBatchCapacityKg)
+                .map((stepVal) => {
+                  const isChipActive = volumeInputText !== "" && volumeKg === stepVal;
+                  return (
+                    <TouchableOpacity
+                      key={stepVal}
                       style={[
-                        styles.quickBtnText,
-                        isChipActive && styles.quickBtnTextActive,
+                        styles.quickBtn,
+                        isChipActive && styles.quickBtnActive,
                       ]}
+                      onPress={() => handleQuickVolumeSelect(stepVal)}
+                      activeOpacity={0.75}
                     >
-                      {stepVal >= 1000 ? `${stepVal / 1000} Ton` : `${stepVal} kg`}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
+                      <Text
+                        style={[
+                          styles.quickBtnText,
+                          isChipActive && styles.quickBtnTextActive,
+                        ]}
+                      >
+                        {stepVal >= 1000 ? `${stepVal / 1000} Ton` : `${stepVal} kg`}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
             </View>
           </View>
 
@@ -906,8 +1070,8 @@ export const GeoDirectDetailScreen: React.FC<GeoDirectDetailScreenProps> = ({
                   {isVolumeEmpty
                     ? "—"
                     : volumeError
-                    ? "Batas Min. 100 kg"
-                    : `${volumeKg.toLocaleString("id-ID")} kg`}
+                      ? "Batas Min. 100 kg"
+                      : `${volumeKg.toLocaleString("id-ID")} kg`}
                 </Text>
               </View>
 
@@ -961,8 +1125,8 @@ export const GeoDirectDetailScreen: React.FC<GeoDirectDetailScreenProps> = ({
                 {isVolumeEmpty
                   ? "Tentukan Volume untuk Memesan"
                   : volumeError
-                  ? "Batas Minimal 100 kg"
-                  : `Pesan Fasilitas dengan Volume ${volumeKg.toLocaleString("id-ID")} kg`}
+                    ? "Batas Minimal 100 kg"
+                    : `Pesan Fasilitas dengan Volume ${volumeKg.toLocaleString("id-ID")} kg`}
               </Text>
               <ArrowRight size={18} color="#FFFFFF" />
             </TouchableOpacity>
@@ -993,7 +1157,7 @@ export const GeoDirectDetailScreen: React.FC<GeoDirectDetailScreenProps> = ({
               <View style={{ flex: 1 }}>
                 <Text style={styles.flowStepTitle}>Pilih Metode & Input Berat Cherry</Text>
                 <Text style={styles.flowStepDesc}>
-                  Pilih metode pengeringan dan masukkan berat kopi cherry (100–6.000 kg).
+                  Pilih metode pengeringan dan masukkan berat kopi cherry (100–{maxBatchCapacityKg.toLocaleString("id-ID")} kg).
                 </Text>
               </View>
             </View>
@@ -1132,6 +1296,86 @@ export const GeoDirectDetailScreen: React.FC<GeoDirectDetailScreenProps> = ({
         </View>
       </ScrollView>
 
+      {/* Fullscreen Photo Modal */}
+      <Modal
+        visible={isPhotoModalOpen}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setIsPhotoModalOpen(false)}
+      >
+        <View style={styles.fsModalContainer}>
+          <StatusBar barStyle="light-content" backgroundColor="#000000" />
+
+          {/* Top Bar with counter & close button */}
+          <View style={styles.fsTopBar}>
+            <View style={styles.fsCounterBadge}>
+              <Camera size={13} color="#FFFFFF" />
+              <Text style={styles.fsCounterText}>
+                {activePhotoIdx + 1} dari {displayPhotos.length} Foto Fasilitas
+              </Text>
+            </View>
+            <TouchableOpacity
+              style={styles.fsCloseBtn}
+              onPress={() => setIsPhotoModalOpen(false)}
+              activeOpacity={0.8}
+            >
+              <X size={20} color="#FFFFFF" />
+            </TouchableOpacity>
+          </View>
+
+          {/* Main Photo with navigation arrows */}
+          <View style={styles.fsImageWrapper}>
+            <Image
+              source={displayPhotos[activePhotoIdx]?.source || DRYHOUSE_PHOTOS[0].source}
+              style={styles.fsMainImage}
+              resizeMode="contain"
+            />
+
+            {/* Left Chevron */}
+            {activePhotoIdx > 0 && (
+              <TouchableOpacity
+                style={[styles.fsNavBtn, styles.fsNavBtnLeft]}
+                onPress={() => setActivePhotoIdx((prev) => Math.max(0, prev - 1))}
+                activeOpacity={0.8}
+              >
+                <ChevronLeft size={22} color="#FFFFFF" />
+              </TouchableOpacity>
+            )}
+
+            {/* Right Chevron */}
+            {activePhotoIdx < displayPhotos.length - 1 && (
+              <TouchableOpacity
+                style={[styles.fsNavBtn, styles.fsNavBtnRight]}
+                onPress={() =>
+                  setActivePhotoIdx((prev) => Math.min(displayPhotos.length - 1, prev + 1))
+                }
+                activeOpacity={0.8}
+              >
+                <ChevronRight size={22} color="#FFFFFF" />
+              </TouchableOpacity>
+            )}
+          </View>
+
+          {/* Bottom Info Card */}
+          <View style={styles.fsCaptionCard}>
+            <View style={styles.fsTagBadge}>
+              <Text style={styles.fsTagText}>
+                {displayPhotos[activePhotoIdx]?.tag || "Fasilitas CoE"}
+              </Text>
+            </View>
+            <Text style={styles.fsTitle}>
+              {displayPhotos[activePhotoIdx]?.title || equipment?.name || "Geothermal Dry House"}
+            </Text>
+            <Text style={styles.fsSubtitle}>
+              {displayPhotos[activePhotoIdx]?.subtitle || "PGE Area Kamojang Center of Excellence"}
+            </Text>
+            <Text style={styles.fsDescription}>
+              {displayPhotos[activePhotoIdx]?.description || equipment?.description || ""}
+            </Text>
+          </View>
+        </View>
+      </Modal>
+
       {/* Sticky Bottom Bar */}
       <View style={styles.bottomBar}>
         <View style={styles.bottomBarLeft}>
@@ -1139,8 +1383,8 @@ export const GeoDirectDetailScreen: React.FC<GeoDirectDetailScreenProps> = ({
             {isVolumeEmpty
               ? "Volume Belum Diisi"
               : volumeError
-              ? "Batas Minimal Diperlukan"
-              : `Simulasi ${volumeKg.toLocaleString("id-ID")} kg Cherry`}
+                ? "Batas Minimal Diperlukan"
+                : `Simulasi ${volumeKg.toLocaleString("id-ID")} kg Cherry`}
           </Text>
           <Text
             style={[
@@ -1157,8 +1401,8 @@ export const GeoDirectDetailScreen: React.FC<GeoDirectDetailScreenProps> = ({
             {isVolumeEmpty
               ? "DP 30%: —"
               : volumeError
-              ? "Tarif dasar min: Rp 50.000"
-              : `DP 30%: ${rp(calculation.dpRequired)}`}
+                ? "Tarif dasar min: Rp 50.000"
+                : `DP 30%: ${rp(calculation.dpRequired)}`}
           </Text>
         </View>
 
@@ -2010,5 +2254,259 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontWeight: "700",
     color: "#FFFFFF",
+  },
+
+  // Photo Showcase Styles
+  photoShowcaseContainer: {
+    marginBottom: 16,
+  },
+  mainPhotoCard: {
+    position: "relative",
+    width: "100%",
+    height: 220,
+    borderRadius: 16,
+    overflow: "hidden",
+    backgroundColor: "#0F172A",
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  mainPhotoImage: {
+    width: "100%",
+    height: "100%",
+  },
+  photoTopBadgesRow: {
+    position: "absolute",
+    top: 12,
+    left: 12,
+    right: 12,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  photoTagBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: "rgba(13, 122, 83, 0.9)",
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 20,
+  },
+  photoTagBadgeText: {
+    color: "#FFFFFF",
+    fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 0.3,
+  },
+  photoRightBadges: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  photoCounterBadge: {
+    backgroundColor: "rgba(0, 0, 0, 0.65)",
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  photoCounterBadgeText: {
+    color: "#FFFFFF",
+    fontSize: 11,
+    fontWeight: "600",
+  },
+  zoomPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "rgba(0, 0, 0, 0.65)",
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  zoomPillText: {
+    color: "#FFFFFF",
+    fontSize: 11,
+    fontWeight: "600",
+  },
+  photoCaptionBar: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    backgroundColor: "rgba(15, 23, 42, 0.78)",
+  },
+  photoCaptionTitle: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  photoCaptionSubtitle: {
+    color: "#CBD5E1",
+    fontSize: 11.5,
+    marginTop: 2,
+  },
+  thumbnailStrip: {
+    marginTop: 10,
+  },
+  thumbnailStripInner: {
+    flexDirection: "row",
+    gap: 8,
+    paddingVertical: 2,
+  },
+  thumbItem: {
+    width: 62,
+    height: 52,
+    borderRadius: 10,
+    overflow: "hidden",
+    borderWidth: 2,
+    borderColor: "#E2E8F0",
+    position: "relative",
+    backgroundColor: "#F1F5F9",
+  },
+  thumbItemActive: {
+    borderColor: "#0D7A53",
+  },
+  thumbImage: {
+    width: "100%",
+    height: "100%",
+  },
+  thumbActiveIndicator: {
+    position: "absolute",
+    bottom: 2,
+    left: "50%",
+    transform: [{ translateX: -8 }],
+    width: 16,
+    height: 3,
+    backgroundColor: "#0D7A53",
+    borderRadius: 2,
+  },
+  patentInfoBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: "#EAF8F0",
+    borderWidth: 1,
+    borderColor: "#A7F3D0",
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginTop: 10,
+  },
+  patentInfoText: {
+    flex: 1,
+    fontSize: 11,
+    fontWeight: "600",
+    color: "#065F46",
+  },
+
+  // Fullscreen Modal Styles
+  fsModalContainer: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.95)",
+    justifyContent: "space-between",
+    paddingTop: Platform.OS === "ios" ? 48 : 20,
+    paddingBottom: Platform.OS === "ios" ? 36 : 20,
+  },
+  fsTopBar: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  fsCounterBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "rgba(255, 255, 255, 0.15)",
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 16,
+  },
+  fsCounterText: {
+    color: "#FFFFFF",
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  fsCloseBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "rgba(255, 255, 255, 0.2)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  fsImageWrapper: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    position: "relative",
+    paddingHorizontal: 10,
+  },
+  fsMainImage: {
+    width: "100%",
+    height: "85%",
+  },
+  fsNavBtn: {
+    position: "absolute",
+    top: "50%",
+    marginTop: -22,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "rgba(0, 0, 0, 0.55)",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.3)",
+  },
+  fsNavBtnLeft: {
+    left: 14,
+  },
+  fsNavBtnRight: {
+    right: 14,
+  },
+  fsCaptionCard: {
+    backgroundColor: "rgba(15, 23, 42, 0.9)",
+    marginHorizontal: 16,
+    borderRadius: 14,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.12)",
+  },
+  fsTagBadge: {
+    alignSelf: "flex-start",
+    backgroundColor: "#0D7A53",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+    marginBottom: 6,
+  },
+  fsTagText: {
+    color: "#FFFFFF",
+    fontSize: 10.5,
+    fontWeight: "700",
+  },
+  fsTitle: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  fsSubtitle: {
+    color: "#A7F3D0",
+    fontSize: 12.5,
+    marginTop: 2,
+    fontWeight: "600",
+  },
+  fsDescription: {
+    color: "#CBD5E1",
+    fontSize: 11.5,
+    marginTop: 6,
+    lineHeight: 17,
   },
 });

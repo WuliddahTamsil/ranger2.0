@@ -17,6 +17,7 @@ import {
   Platform,
   Switch,
   Modal,
+  Image,
 } from "react-native";
 import {
   ArrowLeft,
@@ -54,6 +55,7 @@ import {
   GeoDirectDryhouseAvailability,
 } from "../../../services/geoDirectService";
 import { rp } from "../../../utils/formatters";
+import { getEquipmentMainPhoto } from "./geoDirectAssets";
 
 interface GeoDirectBookingScreenProps extends Nav {
   authAccount?: any;
@@ -183,17 +185,25 @@ export const GeoDirectBookingScreen: React.FC<GeoDirectBookingScreenProps> = ({
     return isNaN(val) ? 100 : val;
   }, [rawMaterialKg]);
 
+  const maxCapacityLimit = useMemo(() => {
+    return equipment?.maxBatchCapacityKg || availability?.maxCapacityKg || 6000;
+  }, [equipment, availability]);
+
+  const totalFacilityUnits = useMemo(() => {
+    return equipment?.totalUnits || availability?.totalUnits || 4;
+  }, [equipment, availability]);
+
   const sliderFillPercent = useMemo(() => {
     if (!rawMaterialKg.trim()) return 0;
-    const min = 100;
-    const max = 6000;
+    const min = isDryhouse ? 100 : 10;
+    const max = isDryhouse ? maxCapacityLimit : 10000;
     const clamped = Math.min(Math.max(volumeKg, min), max);
     return ((clamped - min) / (max - min)) * 100;
-  }, [volumeKg, rawMaterialKg]);
+  }, [volumeKg, rawMaterialKg, isDryhouse, maxCapacityLimit]);
 
   const updateVolumeFromRatio = (ratio: number) => {
-    const min = 100;
-    const max = 6000;
+    const min = isDryhouse ? 100 : 10;
+    const max = isDryhouse ? maxCapacityLimit : 10000;
     const clampedRatio = Math.min(Math.max(ratio, 0), 1);
     const rawVal = min + clampedRatio * (max - min);
     const stepped = Math.round(rawVal / 50) * 50;
@@ -225,10 +235,10 @@ export const GeoDirectBookingScreen: React.FC<GeoDirectBookingScreenProps> = ({
         );
         return;
       }
-      if (kg > 6000) {
+      if (kg > maxCapacityLimit) {
         Alert.alert(
           "Volume Melebihi Kapasitas Maksimal",
-          "Kapasitas total fasilitas Dry House adalah maksimal 6.000 kg kopi cherry per batch."
+          `Kapasitas total fasilitas Dry House adalah maksimal ${maxCapacityLimit.toLocaleString("id-ID")} kg kopi cherry per batch.`
         );
         return;
       }
@@ -332,6 +342,7 @@ export const GeoDirectBookingScreen: React.FC<GeoDirectBookingScreenProps> = ({
       try {
         setAvailLoading(true);
         const res = await fetchDryhouseAvailability({
+          equipmentId: equipment?._id || equipment?.code,
           startDate: startDateStr,
           endDate: endDateStr,
           requestedKg: kg,
@@ -345,15 +356,16 @@ export const GeoDirectBookingScreen: React.FC<GeoDirectBookingScreenProps> = ({
     }, 200);
 
     return () => clearTimeout(timer);
-  }, [isDryhouse, startDateStr, endDateStr, rawMaterialKg]);
+  }, [equipment?._id, equipment?.code, isDryhouse, startDateStr, endDateStr, rawMaterialKg]);
 
   // 2. Fetch monthly calendar availability map when calendar picker is opened or month changes
   useEffect(() => {
-    if (!isDryhouse || !isDatePickerOpen) return;
+    if (!isDatePickerOpen) return;
     const monthStr = `${calYear}-${String(calMonth + 1).padStart(2, "0")}`;
     (async () => {
       try {
         const res = await fetchDryhouseAvailability({
+          equipmentId: equipment?._id || equipment?.code,
           month: monthStr,
         });
         if (res?.dailyMap) {
@@ -363,7 +375,7 @@ export const GeoDirectBookingScreen: React.FC<GeoDirectBookingScreenProps> = ({
         console.warn("Failed to fetch monthly availability:", err);
       }
     })();
-  }, [isDryhouse, isDatePickerOpen, calYear, calMonth]);
+  }, [equipment?._id, equipment?.code, isDatePickerOpen, calYear, calMonth]);
 
   const handleSubmit = async () => {
     if (availability && availability.isDateAvailable === false) {
@@ -399,10 +411,10 @@ export const GeoDirectBookingScreen: React.FC<GeoDirectBookingScreenProps> = ({
         );
         return;
       }
-      if (kg > 6000) {
+      if (kg > maxCapacityLimit) {
         Alert.alert(
           "Volume Melebihi Kapasitas Maksimal",
-          "Kapasitas total fasilitas Dryhouse adalah maksimal 6.000 kg kopi cherry per batch."
+          `Kapasitas total fasilitas Dryhouse adalah maksimal ${maxCapacityLimit.toLocaleString("id-ID")} kg kopi cherry per batch.`
         );
         return;
       }
@@ -583,14 +595,22 @@ export const GeoDirectBookingScreen: React.FC<GeoDirectBookingScreenProps> = ({
             {/* Fasilitas Badge Card */}
             <View style={styles.facilityHighlightCard}>
               <View style={styles.facilityHighlightLeft}>
-                <View style={styles.facilityIconCircle}>
-                  <Flame size={20} color="#0D7A53" />
-                </View>
+                {isDryhouse ? (
+                  <Image
+                    source={getEquipmentMainPhoto(equipment.code, equipment.facilityType)}
+                    style={styles.facilityHighlightThumb}
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <View style={styles.facilityIconCircle}>
+                    <Flame size={20} color="#0D7A53" />
+                  </View>
+                )}
                 <View style={{ flex: 1 }}>
                   <Text style={styles.facilityHighlightCode}>{equipment.code} • FASILITAS AKTIF</Text>
                   <Text style={styles.facilityHighlightTitle}>{equipment.name}</Text>
                   <Text style={styles.facilityHighlightSub}>
-                    Kapasitas batch hingga 6.000 kg • Pengeringan berbasis energi panas bumi
+                    Kapasitas batch hingga {maxCapacityLimit.toLocaleString("id-ID")} kg • {totalFacilityUnits} Unit Fasilitas
                   </Text>
                 </View>
               </View>
@@ -656,7 +676,7 @@ export const GeoDirectBookingScreen: React.FC<GeoDirectBookingScreenProps> = ({
                   <input
                     type="range"
                     min={isDryhouse ? "100" : "10"}
-                    max={isDryhouse ? "6000" : "10000"}
+                    max={isDryhouse ? String(maxCapacityLimit) : "10000"}
                     step="50"
                     value={!rawMaterialKg.trim() ? (isDryhouse ? 100 : 10) : volumeKg}
                     onChange={(e) => {
@@ -698,27 +718,31 @@ export const GeoDirectBookingScreen: React.FC<GeoDirectBookingScreenProps> = ({
 
                 <View style={styles.sliderScaleRow}>
                   <Text style={styles.scaleText}>Minimal: {isDryhouse ? "100 kg" : "10 kg"}</Text>
-                  <Text style={styles.scaleText}>Maksimal: {isDryhouse ? "6.000 kg" : "10.000 kg"}</Text>
+                  <Text style={styles.scaleText}>
+                    Maksimal: {isDryhouse ? `${maxCapacityLimit.toLocaleString("id-ID")} kg` : "10.000 kg"}
+                  </Text>
                 </View>
               </View>
 
               {/* Quick Select Buttons */}
               <View style={styles.quickChipsGrid}>
-                {[100, 250, 500, 1000, 2500, 6000].map((stepVal) => {
-                  const isSelected = rawMaterialKg !== "" && volumeKg === stepVal;
-                  return (
-                    <TouchableOpacity
-                      key={stepVal}
-                      style={[styles.quickChip, isSelected && styles.quickChipActive]}
-                      onPress={() => handleQuickVolumeSelect(stepVal)}
-                      activeOpacity={0.75}
-                    >
-                      <Text style={[styles.quickChipText, isSelected && styles.quickChipTextActive]}>
-                        {stepVal >= 1000 ? `${stepVal / 1000} Ton` : `${stepVal} kg`}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
+                {[100, 250, 500, 1000, 2500, maxCapacityLimit]
+                  .filter((v, i, a) => a.indexOf(v) === i && v <= maxCapacityLimit)
+                  .map((stepVal) => {
+                    const isSelected = rawMaterialKg !== "" && volumeKg === stepVal;
+                    return (
+                      <TouchableOpacity
+                        key={stepVal}
+                        style={[styles.quickChip, isSelected && styles.quickChipActive]}
+                        onPress={() => handleQuickVolumeSelect(stepVal)}
+                        activeOpacity={0.75}
+                      >
+                        <Text style={[styles.quickChipText, isSelected && styles.quickChipTextActive]}>
+                          {stepVal >= 1000 ? `${stepVal / 1000} Ton` : `${stepVal} kg`}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
               </View>
             </View>
 
@@ -1346,8 +1370,9 @@ export const GeoDirectBookingScreen: React.FC<GeoDirectBookingScreenProps> = ({
                 {Array.from({ length: totalDaysInMonth }, (_, i) => i + 1).map((dayNum) => {
                   const dStr = `${calYear}-${String(calMonth + 1).padStart(2, "0")}-${String(dayNum).padStart(2, "0")}`;
                   const dayAvail = monthAvailMap[dStr];
-                  const isDayFull = dayAvail && dayAvail.remainingKg < 100;
+                  const isDayFull = dayAvail && (dayAvail.isFull || (dayAvail.remainingKg !== undefined && dayAvail.remainingKg < 100));
                   const isDayMaint = dayAvail && dayAvail.isMaintenance;
+                  const isDayPartiallyBooked = dayAvail && !isDayFull && !isDayMaint && (dayAvail.bookedKg > 0 || dayAvail.occupancyPercent > 0);
 
                   return (
                     <TouchableOpacity
@@ -1379,7 +1404,7 @@ export const GeoDirectBookingScreen: React.FC<GeoDirectBookingScreenProps> = ({
                               ? { backgroundColor: "#F59E0B" }
                               : isDayFull
                               ? { backgroundColor: "#DC2626" }
-                              : dayAvail.occupancyPercent > 0
+                              : isDayPartiallyBooked
                               ? { backgroundColor: "#EAB308" }
                               : { backgroundColor: "#16A34A" },
                           ]}
@@ -1394,16 +1419,45 @@ export const GeoDirectBookingScreen: React.FC<GeoDirectBookingScreenProps> = ({
               {(() => {
                 const selectedDStr = `${calYear}-${String(calMonth + 1).padStart(2, "0")}-${String(selectedDay).padStart(2, "0")}`;
                 const selAvail = monthAvailMap[selectedDStr];
+                const isSelMaint = selAvail?.isMaintenance;
+                const isSelFull = selAvail && (selAvail.isFull || (selAvail.remainingKg !== undefined && selAvail.remainingKg < 100));
+                const isSelPartial = selAvail && !isSelFull && !isSelMaint && (selAvail.bookedKg > 0 || selAvail.occupancyPercent > 0);
+
+                let bannerText = "🟢 Kuota Tersedia";
+                let bannerColor = "#0D7A53";
+                let bannerBg = "#ECFDF5";
+                let bannerBorder = "#A7F3D0";
+
+                if (isSelMaint) {
+                  bannerText = "⚠️ Tanggal ini dalam masa pemeliharaan PGE";
+                  bannerColor = "#B45309";
+                  bannerBg = "#FEF3C7";
+                  bannerBorder = "#FDE68A";
+                } else if (isSelFull) {
+                  bannerText = "🔴 Kuota Penuh (0 kg sisa kapasitas)";
+                  bannerColor = "#DC2626";
+                  bannerBg = "#FEE2E2";
+                  bannerBorder = "#FECACA";
+                } else if (isSelPartial) {
+                  bannerText = isDryhouse
+                    ? `🟡 Sisa Kuota: ${selAvail.remainingKg?.toLocaleString("id-ID") || 0} kg (Terisi ${selAvail.bookedKg?.toLocaleString("id-ID") || 0} kg)`
+                    : "🟡 Terisi Sebagian (Unit terbatas)";
+                  bannerColor = "#A16207";
+                  bannerBg = "#FEF9C3";
+                  bannerBorder = "#FDE047";
+                } else if (selAvail) {
+                  bannerText = isDryhouse
+                    ? `🟢 Sisa Kuota: ${(selAvail.remainingKg || 6000).toLocaleString("id-ID")} kg (Belum terisi)`
+                    : "🟢 Kuota Tersedia Penuh";
+                  bannerColor = "#0D7A53";
+                  bannerBg = "#ECFDF5";
+                  bannerBorder = "#A7F3D0";
+                }
+
                 return (
-                  <View style={styles.calendarDayStatusBanner}>
-                    <Text style={styles.calendarDayStatusText}>
-                      {selAvail?.isMaintenance
-                        ? "⚠️ Tanggal ini dalam masa pemeliharaan PGE"
-                        : selAvail?.remainingKg !== undefined && selAvail.remainingKg < 100
-                        ? "🔴 Kuota Penuh (0 kg sisa kapasitas)"
-                        : selAvail
-                        ? `🟢 Sisa Kuota: ${selAvail.remainingKg.toLocaleString("id-ID")} kg (Terisi ${selAvail.bookedKg.toLocaleString("id-ID")} kg)`
-                        : "🟢 Kuota Tersedia (Batch Standar 6.000 kg)"}
+                  <View style={[styles.calendarDayStatusBanner, { backgroundColor: bannerBg, borderColor: bannerBorder }]}>
+                    <Text style={[styles.calendarDayStatusText, { color: bannerColor }]}>
+                      {bannerText}
                     </Text>
                   </View>
                 );
@@ -1434,13 +1488,40 @@ export const GeoDirectBookingScreen: React.FC<GeoDirectBookingScreenProps> = ({
               <TouchableOpacity onPress={() => setIsDatePickerOpen(false)} style={styles.m3CancelBtn}>
                 <Text style={styles.m3CancelText}>Batal</Text>
               </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.m3ActionBtnPrimary}
-                onPress={() => handleConfirmDate(selectedDay, calMonth, calYear)}
-                activeOpacity={0.85}
-              >
-                <Text style={styles.m3OkText}>Pilih Tanggal</Text>
-              </TouchableOpacity>
+              {(() => {
+                const selectedDStr = `${calYear}-${String(calMonth + 1).padStart(2, "0")}-${String(selectedDay).padStart(2, "0")}`;
+                const selAvail = monthAvailMap[selectedDStr];
+                const isSelMaint = selAvail?.isMaintenance;
+                const isSelFull = selAvail && (selAvail.isFull || (selAvail.remainingKg !== undefined && selAvail.remainingKg < 100));
+                const isDisabled = isSelMaint || isSelFull;
+
+                return (
+                  <TouchableOpacity
+                    style={[
+                      styles.m3ActionBtnPrimary,
+                      isDisabled && { backgroundColor: "#94A3B8" },
+                    ]}
+                    disabled={isDisabled}
+                    onPress={() => {
+                      if (isDisabled) {
+                        Alert.alert(
+                          "Jadwal Tidak Tersedia",
+                          isSelMaint
+                            ? "Tanggal yang dipilih dalam masa pemeliharaan PGE."
+                            : "Kapasitas pada tanggal tersebut sudah penuh (0 kg). Silakan pilih tanggal lain yang bertanda hijau atau kuning."
+                        );
+                        return;
+                      }
+                      handleConfirmDate(selectedDay, calMonth, calYear);
+                    }}
+                    activeOpacity={0.85}
+                  >
+                    <Text style={styles.m3OkText}>
+                      {isSelFull ? "Jadwal Penuh" : isSelMaint ? "Pemeliharaan" : "Pilih Tanggal"}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })()}
             </View>
           </View>
         </TouchableOpacity>
@@ -1834,6 +1915,13 @@ const styles = StyleSheet.create({
     backgroundColor: "#ECFDF5",
     alignItems: "center",
     justifyContent: "center",
+  },
+  facilityHighlightThumb: {
+    width: 54,
+    height: 54,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
   },
   facilityHighlightCode: {
     fontSize: 10,
