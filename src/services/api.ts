@@ -2,6 +2,7 @@ import { NativeModules, Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { AuthAccount } from "../screens/auth/authTypes";
 import { clearAuthToken, loadAuthToken } from "../screens/auth/authTokenStorage";
+import { compressImageIfNeeded } from "../utils/imageCompressor";
 
 const AUTH_ACCOUNTS_KEY = "rangers.auth.accounts.v1";
 const AUTH_SESSION_KEY = "rangers.auth.session.v1";
@@ -117,6 +118,11 @@ const resolveApiBaseUrl = (): string => {
 
 export const API_BASE_URL = resolveApiBaseUrl();
 
+export const getBackendOrigin = (): string => {
+  const base = resolveApiBaseUrl();
+  return base.replace(/\/api\/?$/, "");
+};
+
 export const getApiUrl = (endpoint: string) => {
   const base = resolveApiBaseUrl();
   const cleanEndpoint = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
@@ -227,14 +233,31 @@ export const uploadFileToBackend = async (
   const safeMimeType = mimeType || "image/jpeg";
   const authHeaders = await getAuthHeaders();
 
-  // Step 1: Obtain Base64 string if not already provided
+  // Step 1: Pre-compress image client-side if applicable (keeps payloads under ~300KB)
   let resolvedBase64 = base64Data || "";
+  let resolvedUri = fileUri;
+  let resolvedMime = safeMimeType;
+
+  if (safeMimeType.startsWith("image/") && (resolvedBase64 || fileUri)) {
+    try {
+      const comp = await compressImageIfNeeded(fileUri, resolvedBase64, safeMimeType, 1280, 0.78);
+      if (comp.base64) {
+        resolvedBase64 = comp.base64;
+        resolvedUri = comp.uri;
+        resolvedMime = comp.mimeType;
+      }
+    } catch (e) {
+      console.warn("Client image compression note:", e);
+    }
+  }
+
+  // If no base64 yet, try to read from resolvedUri
   if (!resolvedBase64) {
-    if (fileUri.startsWith("data:")) {
-      resolvedBase64 = fileUri.includes(",") ? fileUri.split(",")[1] : fileUri;
+    if (resolvedUri.startsWith("data:")) {
+      resolvedBase64 = resolvedUri.includes(",") ? resolvedUri.split(",")[1] : resolvedUri;
     } else {
       try {
-        resolvedBase64 = await readUriAsBase64(fileUri);
+        resolvedBase64 = await readUriAsBase64(resolvedUri);
       } catch (readErr) {
         console.warn("Could not read URI as base64 via XHR:", readErr);
       }
@@ -255,7 +278,7 @@ export const uploadFileToBackend = async (
         body: JSON.stringify({
           base64: resolvedBase64,
           fileName: safeFileName,
-          mimeType: safeMimeType,
+          mimeType: resolvedMime,
         }),
         signal: controller.signal,
       });
@@ -279,9 +302,9 @@ export const uploadFileToBackend = async (
 
     if (Platform.OS === "web") {
       let blob: Blob;
-      if (fileUri.startsWith("data:")) {
-        const parts = fileUri.split(",");
-        const mime = parts[0].match(/:(.*?);/)?.[1] || safeMimeType;
+      if (resolvedUri.startsWith("data:")) {
+        const parts = resolvedUri.split(",");
+        const mime = parts[0].match(/:(.*?);/)?.[1] || resolvedMime;
         const bstr = atob(parts[1]);
         let n = bstr.length;
         const u8arr = new Uint8Array(n);
@@ -290,7 +313,7 @@ export const uploadFileToBackend = async (
         }
         blob = new Blob([u8arr], { type: mime });
       } else {
-        const res = await fetch(fileUri);
+        const res = await fetch(resolvedUri);
         if (!res.ok) {
           throw new Error(`File gambar tidak dapat dibaca (HTTP ${res.status}).`);
         }
@@ -317,11 +340,11 @@ export const uploadFileToBackend = async (
       };
     } else {
       // Native Android / iOS: Use XMLHttpRequest so Expo's WinterCG fetch serializer is completely bypassed!
-      if (!fileUri.startsWith("data:")) {
+      if (!resolvedUri.startsWith("data:")) {
         formData.append("file", {
-          uri: fileUri,
+          uri: resolvedUri,
           name: safeFileName,
-          type: safeMimeType,
+          type: resolvedMime,
         } as any);
 
         const res = await uploadFormDataViaXhr(getApiUrl("/upload"), formData, authHeaders.Authorization);
@@ -336,7 +359,7 @@ export const uploadFileToBackend = async (
   } catch (error: any) {
     console.error("❌ Upload file error:", error);
     if (resolvedBase64) {
-      const dataUri = `data:${safeMimeType};base64,${resolvedBase64}`;
+      const dataUri = `data:${resolvedMime};base64,${resolvedBase64}`;
       return {
         success: true,
         message: "Foto diproses lokal",

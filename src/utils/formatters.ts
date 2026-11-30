@@ -1,3 +1,6 @@
+import { Platform } from "react-native";
+import { getBackendOrigin } from "../services/api";
+
 export const formatNumberSafe = (n: any): string => {
   if (n === undefined || n === null) return "0";
   const num = Number(n);
@@ -78,6 +81,19 @@ export const normalizeImageUrl = (rawUrl?: string | null): string => {
   const driveThumbMatch = url.match(/drive\.google\.com\/thumbnail\?id=([a-zA-Z0-9_-]+)/i);
   if (driveThumbMatch && driveThumbMatch[1]) {
     return `https://lh3.googleusercontent.com/d/${driveThumbMatch[1]}`;
+  }
+
+  // Handle relative backend upload paths (e.g. /uploads/... or uploads/...)
+  if (url.startsWith("/uploads/") || url.startsWith("uploads/")) {
+    const origin = getBackendOrigin();
+    const cleanPath = url.startsWith("/") ? url : `/${url}`;
+    return `${origin}${cleanPath}`;
+  }
+
+  // Handle localhost/127.0.0.1 on native devices
+  if (Platform.OS !== "web" && (url.includes("://localhost:") || url.includes("://127.0.0.1:"))) {
+    const origin = getBackendOrigin();
+    return url.replace(/https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i, origin);
   }
 
   return url;

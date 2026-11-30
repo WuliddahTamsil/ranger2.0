@@ -25,7 +25,7 @@ const ALLOWED_MIME_TYPES = new Set([
   "audio/wav",
 ]);
 
-const MAX_FILE_SIZE = 15 * 1024 * 1024; // 15MB
+const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
 
 const uploadFile = async (req, res) => {
   try {
@@ -63,7 +63,7 @@ const uploadFile = async (req, res) => {
     }
 
     if (fileBuffer.length > MAX_FILE_SIZE) {
-      return res.status(400).json({ success: false, message: "Ukuran berkas melebihi batas maksimum 15MB." });
+      return res.status(400).json({ success: false, message: "Ukuran berkas melebihi batas maksimum 50MB." });
     }
 
     console.log(`📤 Processing file '${originalName}' (${mimeType}, ${fileBuffer.length} bytes)...`);

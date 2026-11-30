@@ -1643,6 +1643,24 @@ export const Beranda: React.FC<CustomerHomeProps> = ({ navigate, authAccount, on
                 </View>
                 <Text style={styles.launcherLabel} numberOfLines={2}>Geo Direct</Text>
               </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.launcherItem}
+                onPress={() => navigate("c_geo_heat")}
+                activeOpacity={0.75}
+              >
+                <View style={[styles.launcherSquircle, { backgroundColor: "#FFF7ED" }]}>
+                  <View style={[styles.launcherBadge, { backgroundColor: "#EA580C" }]}>
+                    <Text style={styles.launcherBadgeText}>PGE CoE</Text>
+                  </View>
+                  <Image
+                    source={require("../../../assets/geo-heat.png")}
+                    style={styles.launcherRideImg}
+                    resizeMode="cover"
+                  />
+                </View>
+                <Text style={styles.launcherLabel} numberOfLines={2}>Geo-Heat</Text>
+              </TouchableOpacity>
             </View>
           )}
         </View>
@@ -2639,6 +2657,7 @@ export const Beranda: React.FC<CustomerHomeProps> = ({ navigate, authAccount, on
                   { label: "Geolaundry", icon: Wind, color: "#16A34A", bg: "#F0FDF4", route: "c_laundry" },
                   { label: "Geohomestay", icon: Building, color: "#9333EA", bg: "#F3E8FF", route: "c_kos" },
                   { label: "Geo Direct Use", icon: Flame, color: "#0D7A53", bg: "#ECFDF5", route: "c_geo_direct" },
+                  { label: "Geo-Heat", icon: Flame, color: "#C2410C", bg: "#FFF7ED", route: "c_geo_heat" },
                   { label: "Georide", icon: Bike, color: "#0D7A53", bg: "#EAF8F0", route: "c_ride" },
                   { label: "Geosend", icon: Package, color: "#D97706", bg: "#FEF3C7", route: "c_send" },
                   { label: "Georecycle", icon: Recycle, color: "#0D7A53", bg: "#DCFCE7", route: "c_recycle_home" },
@@ -3411,8 +3430,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
   },
   launcherExpandedRow: {
-    justifyContent: "flex-start",
-    gap: 16,
+    justifyContent: "space-between",
   },
   launcherItem: {
     width: "22%",

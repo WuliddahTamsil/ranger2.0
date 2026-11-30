@@ -1,3 +1,4 @@
+
 const Booking = require("../models/Booking");
 const Kost = require("../models/Kost");
 const User = require("../models/User");
@@ -440,8 +441,8 @@ const cancelBooking = async (req, res) => {
 
     // Authorization check: only customer, owner, or admin can cancel
     if (req.authUser && req.authUser.role !== "admin" &&
-        String(req.authUser._id) !== String(booking.customerId) &&
-        String(req.authUser._id) !== String(booking.ownerId)) {
+      String(req.authUser._id) !== String(booking.customerId) &&
+      String(req.authUser._id) !== String(booking.ownerId)) {
       return res.status(403).json({ success: false, message: "Akses ditolak: Anda tidak memiliki izin untuk membatalkan pesanan ini." });
     }
 

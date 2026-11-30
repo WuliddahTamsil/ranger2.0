@@ -54,13 +54,13 @@ const corsOptions = {
   credentials: true,
 };
 app.use(cors(corsOptions));
-app.use(express.json({ limit: "10mb" }));
-app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+app.use(express.json({ limit: "50mb" }));
+app.use(express.urlencoded({ extended: true, limit: "50mb" }));
 
 // Rate Limiters
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 20,
+  max: 30,
   message: { success: false, message: "Terlalu banyak permintaan otentikasi. Silakan coba lagi setelah 15 menit." },
   standardHeaders: true,
   legacyHeaders: false,
@@ -68,7 +68,7 @@ const authLimiter = rateLimit({
 
 const uploadLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 30,
+  max: 100,
   message: { success: false, message: "Batas unggahan tercapai. Silakan coba lagi beberapa saat lagi." },
   standardHeaders: true,
   legacyHeaders: false,
@@ -125,6 +125,7 @@ const shopRoutes = require("./routes/shopRoutes");
 const homeHeroRoutes = require("./routes/homeHeroRoutes");
 const pgeInfoHubRoutes = require("./features/pgeInfoHub/pgeInfoHubRoutes");
 const geoDirectRoutes = require("./routes/geoDirectRoutes");
+const geoHeatRoutes = require("./routes/geoHeatRoutes");
 
 app.use("/api/auth", authRoutes);
 app.use("/api/upload", uploadRoutes);
@@ -152,6 +153,7 @@ app.use("/api/home-hero", homeHeroRoutes);
 app.use("/api/admin/home-hero", homeHeroRoutes);
 app.use("/api/pge-info-hub", pgeInfoHubRoutes);
 app.use("/api/geo-direct", geoDirectRoutes);
+app.use("/api/geo-heat", geoHeatRoutes);
 
 // Health Check
 app.get("/api/health", (req, res) => {

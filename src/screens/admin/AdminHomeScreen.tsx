@@ -97,6 +97,7 @@ import { subscribeToAdminRealtime } from "../../services/userRealtime";
 import { AdminHomeHeroSection } from "../../components/AdminHomeHeroSection";
 import { AdminPgeInfoHubSection } from "../../components/AdminPgeInfoHubSection";
 import { AdminGeoDirectSection } from "../../components/AdminGeoDirectSection";
+import { AdminGeoHeatSection } from "../../components/AdminGeoHeatSection";
 import { MerchantVoucherManagementModal } from "../../components/MerchantVoucherManagementModal";
 
 interface AdminHomeProps extends Nav {
@@ -201,8 +202,8 @@ export const AdminHomeScreen: React.FC<AdminHomeProps> = ({ navigate, authAccoun
   // Notifications Sheet Modal
   const [notifModalVisible, setNotifModalVisible] = useState(false);
 
-  // Sub-Tab State for CMS (Tab 4: Hero Slider vs PGE Info Hub vs Voucher & Poin)
-  const [adminCmsSubTab, setAdminCmsSubTab] = useState<"HERO" | "INFO_HUB" | "VOUCHER_POINT" | "GEO_DIRECT">("HERO");
+  // Sub-Tab State for CMS (Tab 4: Hero Slider vs PGE Info Hub vs Voucher & Poin vs Geo Direct vs Geo-Heat)
+  const [adminCmsSubTab, setAdminCmsSubTab] = useState<"HERO" | "INFO_HUB" | "VOUCHER_POINT" | "GEO_DIRECT" | "GEO_HEAT">("HERO");
   const [showPlatformVoucherModal, setShowPlatformVoucherModal] = useState<boolean>(false);
 
   // Fullscreen Preview Image Modal State
@@ -2524,7 +2525,7 @@ export const AdminHomeScreen: React.FC<AdminHomeProps> = ({ navigate, authAccoun
         return (
           <View style={{ width: "100%", paddingBottom: 24 }}>
             {/* Top CMS Switcher */}
-            <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 }}>
+            <View style={{ paddingHorizontal: 0, paddingTop: 4, paddingBottom: 6 }}>
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -2534,18 +2535,20 @@ export const AdminHomeScreen: React.FC<AdminHomeProps> = ({ navigate, authAccoun
                   borderRadius: 14,
                   padding: 4,
                   gap: 4,
+                  paddingRight: 14,
                 }}
                 style={{ flexGrow: 0 }}
               >
                 <TouchableOpacity
                   style={{
-                    flex: 1,
                     flexDirection: "row",
                     alignItems: "center",
                     justifyContent: "center",
                     gap: 6,
-                    paddingVertical: 9,
-                    borderRadius: 11,
+                    paddingHorizontal: 14,
+                    paddingVertical: 8,
+                    borderRadius: 10,
+                    flexShrink: 0,
                     backgroundColor: adminCmsSubTab === "HERO" ? "#FFFFFF" : "transparent",
                     shadowColor: adminCmsSubTab === "HERO" ? "#000" : "transparent",
                     shadowOpacity: adminCmsSubTab === "HERO" ? 0.08 : 0,
@@ -2569,13 +2572,14 @@ export const AdminHomeScreen: React.FC<AdminHomeProps> = ({ navigate, authAccoun
 
                 <TouchableOpacity
                   style={{
-                    flex: 1,
                     flexDirection: "row",
                     alignItems: "center",
                     justifyContent: "center",
                     gap: 6,
-                    paddingVertical: 9,
-                    borderRadius: 11,
+                    paddingHorizontal: 14,
+                    paddingVertical: 8,
+                    borderRadius: 10,
+                    flexShrink: 0,
                     backgroundColor: adminCmsSubTab === "INFO_HUB" ? "#FFFFFF" : "transparent",
                     shadowColor: adminCmsSubTab === "INFO_HUB" ? "#000" : "transparent",
                     shadowOpacity: adminCmsSubTab === "INFO_HUB" ? 0.08 : 0,
@@ -2599,13 +2603,14 @@ export const AdminHomeScreen: React.FC<AdminHomeProps> = ({ navigate, authAccoun
 
                 <TouchableOpacity
                   style={{
-                    flex: 1,
                     flexDirection: "row",
                     alignItems: "center",
                     justifyContent: "center",
                     gap: 6,
-                    paddingVertical: 9,
-                    borderRadius: 11,
+                    paddingHorizontal: 14,
+                    paddingVertical: 8,
+                    borderRadius: 10,
+                    flexShrink: 0,
                     backgroundColor: adminCmsSubTab === "GEO_DIRECT" ? "#FFFFFF" : "transparent",
                     shadowColor: adminCmsSubTab === "GEO_DIRECT" ? "#000" : "transparent",
                     shadowOpacity: adminCmsSubTab === "GEO_DIRECT" ? 0.08 : 0,
@@ -2629,13 +2634,45 @@ export const AdminHomeScreen: React.FC<AdminHomeProps> = ({ navigate, authAccoun
 
                 <TouchableOpacity
                   style={{
-                    flex: 1,
                     flexDirection: "row",
                     alignItems: "center",
                     justifyContent: "center",
                     gap: 6,
-                    paddingVertical: 9,
-                    borderRadius: 11,
+                    paddingHorizontal: 14,
+                    paddingVertical: 8,
+                    borderRadius: 10,
+                    flexShrink: 0,
+                    backgroundColor: adminCmsSubTab === "GEO_HEAT" ? "#FFFFFF" : "transparent",
+                    shadowColor: adminCmsSubTab === "GEO_HEAT" ? "#000" : "transparent",
+                    shadowOpacity: adminCmsSubTab === "GEO_HEAT" ? 0.08 : 0,
+                    shadowRadius: 3,
+                    elevation: adminCmsSubTab === "GEO_HEAT" ? 2 : 0,
+                  }}
+                  onPress={() => setAdminCmsSubTab("GEO_HEAT")}
+                  activeOpacity={0.8}
+                >
+                  <Flame size={14} color={adminCmsSubTab === "GEO_HEAT" ? "#C2410C" : "#64748B"} />
+                  <Text
+                    style={{
+                      fontSize: 12,
+                      fontWeight: adminCmsSubTab === "GEO_HEAT" ? "700" : "600",
+                      color: adminCmsSubTab === "GEO_HEAT" ? "#C2410C" : "#64748B",
+                    }}
+                  >
+                    Geo-Heat
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 6,
+                    paddingHorizontal: 14,
+                    paddingVertical: 8,
+                    borderRadius: 10,
+                    flexShrink: 0,
                     backgroundColor: adminCmsSubTab === "VOUCHER_POINT" ? "#FFFFFF" : "transparent",
                     shadowColor: adminCmsSubTab === "VOUCHER_POINT" ? "#000" : "transparent",
                     shadowOpacity: adminCmsSubTab === "VOUCHER_POINT" ? 0.08 : 0,
@@ -2666,6 +2703,8 @@ export const AdminHomeScreen: React.FC<AdminHomeProps> = ({ navigate, authAccoun
               <AdminPgeInfoHubSection onPreviewCustomer={() => navigate("c_home")} />
             ) : adminCmsSubTab === "GEO_DIRECT" ? (
               <AdminGeoDirectSection authAccount={authAccount} />
+            ) : adminCmsSubTab === "GEO_HEAT" ? (
+              <AdminGeoHeatSection authAccount={authAccount} />
             ) : (
               <View style={{ paddingHorizontal: 16, paddingTop: 10, gap: 16 }}>
                 {/* 1. Master Voucher Platform Management Card */}

@@ -104,6 +104,14 @@ import { GeoDirectDetailScreen } from "./src/screens/customer/geo_direct/GeoDire
 import { GeoDirectBookingScreen } from "./src/screens/customer/geo_direct/GeoDirectBookingScreen";
 import { GeoDirectPaymentScreen } from "./src/screens/customer/geo_direct/GeoDirectPaymentScreen";
 import { GeoDirectHistoryScreen } from "./src/screens/customer/geo_direct/GeoDirectHistoryScreen";
+import {
+  GeoHeatHomeScreen,
+  GeoHeatDetailScreen,
+  GeoHeatCalculatorScreen,
+  GeoHeatRequestScreen,
+  GeoHeatTransactionsScreen,
+  GeoHeatTransactionDetailScreen,
+} from "./src/screens/customer/geo_heat";
 import { Beranda as DriverHomeScreen } from "./src/screens/driver/Beranda";
 import { Beranda as PemilikCateringHomeScreen } from "./src/screens/pemilik_catering/Beranda";
 import { Beranda as PemilikMarketplaceHomeScreen } from "./src/screens/pemilik_marketplace/Beranda";
@@ -153,6 +161,14 @@ export default function App() {
   const [geoDirectInitialVolumeKg, setGeoDirectInitialVolumeKg] = useState<number | undefined>(undefined);
   const [geoDirectInitialDryingMethod, setGeoDirectInitialDryingMethod] = useState<string | undefined>(undefined);
   const [geoDirectInitialTab, setGeoDirectInitialTab] = useState<string | undefined>(undefined);
+  const [geoHeatProductId, setGeoHeatProductId] = useState<string | undefined>(undefined);
+  const [geoHeatRequestId, setGeoHeatRequestId] = useState<string | undefined>(undefined);
+  const [geoHeatEnergyType, setGeoHeatEnergyType] = useState<any>(undefined);
+  const [geoHeatCalculatorMode, setGeoHeatCalculatorMode] = useState<any>(undefined);
+  const [geoHeatCapacityKwth, setGeoHeatCapacityKwth] = useState<number | undefined>(undefined);
+  const [geoHeatDailyHours, setGeoHeatDailyHours] = useState<number | undefined>(undefined);
+  const [geoHeatDaysPerMonth, setGeoHeatDaysPerMonth] = useState<number | undefined>(undefined);
+  const [geoHeatDurationMonths, setGeoHeatDurationMonths] = useState<number | undefined>(undefined);
   const [postLoginTarget, setPostLoginTarget] = useState<{ screen: Screen; params?: Record<string, any> } | null>(null);
   const [loginPromptReason, setLoginPromptReason] = useState<string>("");
   const [lastPublicScreen, setLastPublicScreen] = useState<Screen>("c_home");
@@ -280,6 +296,11 @@ export default function App() {
         "c_geo_direct",
         "c_geo_direct_detail",
         "c_geo_direct_history",
+        "c_geo_heat",
+        "c_geo_heat_detail",
+        "c_geo_heat_calculator",
+        "c_geo_heat_transactions",
+        "c_geo_heat_transaction_detail",
       ];
       if (publicScreens.includes(screen)) {
         setLastPublicScreen(screen);
@@ -294,6 +315,14 @@ export default function App() {
     if (params?.initialVolumeKg !== undefined) setGeoDirectInitialVolumeKg(params.initialVolumeKg);
     if (params?.initialDryingMethod !== undefined) setGeoDirectInitialDryingMethod(params.initialDryingMethod);
     if (params?.initialTab !== undefined) setGeoDirectInitialTab(params.initialTab);
+    if (params?.productId) setGeoHeatProductId(params.productId);
+    if (params?.requestId) setGeoHeatRequestId(params.requestId);
+    if (params?.energyType) setGeoHeatEnergyType(params.energyType);
+    if (params?.mode) setGeoHeatCalculatorMode(params.mode);
+    if (params?.requestedCapacityKwth !== undefined) setGeoHeatCapacityKwth(params.requestedCapacityKwth);
+    if (params?.dailyHours !== undefined) setGeoHeatDailyHours(params.dailyHours);
+    if (params?.daysPerMonth !== undefined) setGeoHeatDaysPerMonth(params.daysPerMonth);
+    if (params?.durationMonths !== undefined) setGeoHeatDurationMonths(params.durationMonths);
     if (params?.tab !== undefined) {
       setCustomerInitialTab(Number(params.tab));
     }
@@ -711,6 +740,57 @@ export default function App() {
         return <GeoDirectPaymentScreen navigate={navigate} routeParams={{ bookingId: geoDirectBookingId }} />;
       case "c_geo_direct_history":
         return <GeoDirectHistoryScreen navigate={navigate} authAccount={currentAuthAccount} />;
+      case "c_geo_heat":
+        return <GeoHeatHomeScreen navigate={navigate} authAccount={currentAuthAccount} />;
+      case "c_geo_heat_detail":
+        return (
+          <GeoHeatDetailScreen
+            navigate={navigate}
+            routeParams={{ productId: geoHeatProductId }}
+          />
+        );
+      case "c_geo_heat_calculator":
+        return (
+          <GeoHeatCalculatorScreen
+            navigate={navigate}
+            authAccount={currentAuthAccount}
+            routeParams={{
+              productId: geoHeatProductId,
+              energyType: geoHeatEnergyType,
+              mode: geoHeatCalculatorMode,
+            }}
+          />
+        );
+      case "c_geo_heat_request":
+        return (
+          <GeoHeatRequestScreen
+            navigate={navigate}
+            authAccount={currentAuthAccount}
+            routeParams={{
+              productId: geoHeatProductId,
+              energyType: geoHeatEnergyType,
+              requestedCapacityKwth: geoHeatCapacityKwth,
+              dailyHours: geoHeatDailyHours,
+              daysPerMonth: geoHeatDaysPerMonth,
+              durationMonths: geoHeatDurationMonths,
+            }}
+          />
+        );
+      case "c_geo_heat_transactions":
+        return (
+          <GeoHeatTransactionsScreen
+            navigate={navigate}
+            authAccount={currentAuthAccount}
+          />
+        );
+      case "c_geo_heat_transaction_detail":
+        return (
+          <GeoHeatTransactionDetailScreen
+            navigate={navigate}
+            authAccount={currentAuthAccount}
+            routeParams={{ requestId: geoHeatRequestId }}
+          />
+        );
       case "shop_merchant_orders":
         return <ShopMerchantOrderScreen navigate={navigate} authAccount={currentAuthAccount} />;
 
