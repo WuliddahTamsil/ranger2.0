@@ -79,6 +79,7 @@ export const GeoHeatHomeScreen: React.FC<GeoHeatHomeScreenProps> = ({
   const isDesktop = width >= 1024;
 
   const [products, setProducts] = useState<GeoHeatProduct[]>(DEFAULT_GEO_HEAT_PRODUCTS);
+  const [imageErrors, setImageErrors] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -455,11 +456,12 @@ export const GeoHeatHomeScreen: React.FC<GeoHeatHomeScreenProps> = ({
                     >
                       {/* Product Photo Banner */}
                       <View style={styles.productCardImageWrap}>
-                        {product.imageUrl ? (
+                        {product.imageUrl && !imageErrors[product._id] ? (
                           <Image
                             source={{ uri: normalizeImageUrl(product.imageUrl) }}
                             style={styles.productCardImage}
                             resizeMode="cover"
+                            onError={() => setImageErrors((prev) => ({ ...prev, [product._id]: true }))}
                           />
                         ) : (
                           <View style={styles.productCardPlaceholderWrap}>

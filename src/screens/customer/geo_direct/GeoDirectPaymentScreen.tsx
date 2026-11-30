@@ -34,6 +34,8 @@ import {
   FileText,
   RefreshCw,
   Info,
+  Camera,
+  Image as ImageIcon,
 } from "lucide-react-native";
 import { Nav } from "../../../types";
 import {
@@ -155,6 +157,31 @@ export const GeoDirectPaymentScreen: React.FC<GeoDirectPaymentScreenProps> = ({
       }
     } catch (err: any) {
       Alert.alert("Gagal Memilih Berkas", err.message || "Gagal mengambil gambar.");
+    }
+  };
+
+  const handleCaptureProof = async () => {
+    try {
+      const { status } = await ImagePicker.requestCameraPermissionsAsync();
+      if (status !== "granted") {
+        Alert.alert("Izin Kamera", "Aplikasi memerlukan izin kamera untuk memotret bukti transfer.");
+        return;
+      }
+
+      const result = await ImagePicker.launchCameraAsync({
+        allowsEditing: true,
+        quality: 0.8,
+        base64: true,
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        const asset = result.assets[0];
+        setSelectedProofUri(asset.uri);
+        setSelectedProofBase64(asset.base64 || null);
+        await uploadImageFile(asset.uri, asset.base64 || undefined);
+      }
+    } catch (err: any) {
+      Alert.alert("Gagal Memotret", err.message || "Gagal mengambil foto dari kamera.");
     }
   };
 
@@ -471,34 +498,68 @@ export const GeoDirectPaymentScreen: React.FC<GeoDirectPaymentScreenProps> = ({
                       <Text style={styles.uploadingOverlayText}>Memproses unggahan bukti...</Text>
                     </View>
                   )}
-                  <TouchableOpacity
-                    style={styles.btnChangeProof}
-                    onPress={handlePickProof}
-                    activeOpacity={0.75}
-                    disabled={uploading || submittingProof}
-                  >
-                    <Text style={styles.btnChangeProofText}>
-                      {uploading ? "Sedang Mengunggah..." : uploadedProofUrl ? "Ganti Gambar" : "Coba Unggah Ulang"}
-                    </Text>
-                  </TouchableOpacity>
+                  <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
+                    <TouchableOpacity
+                      style={[styles.btnChangeProof, { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 }]}
+                      onPress={handlePickProof}
+                      activeOpacity={0.75}
+                      disabled={uploading || submittingProof}
+                    >
+                      <ImageIcon size={13} color="#475569" />
+                      <Text style={styles.btnChangeProofText}>
+                        {uploading ? "Mengunggah..." : "Galeri"}
+                      </Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={[styles.btnChangeProof, { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 }]}
+                      onPress={handleCaptureProof}
+                      activeOpacity={0.75}
+                      disabled={uploading || submittingProof}
+                    >
+                      <Camera size={13} color="#475569" />
+                      <Text style={styles.btnChangeProofText}>
+                        {uploading ? "Mengunggah..." : "Kamera"}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
                 </View>
               ) : (
-                <TouchableOpacity
-                  style={styles.dropZone}
-                  onPress={handlePickProof}
-                  activeOpacity={0.8}
-                  disabled={uploading}
-                >
-                  {uploading ? (
-                    <ActivityIndicator size="small" color="#0D7A53" />
-                  ) : (
-                    <>
-                      <Upload size={28} color="#0D7A53" />
-                      <Text style={styles.dropZoneText}>Pilih Foto Bukti Transfer</Text>
-                      <Text style={styles.dropZoneSub}>Format: JPG, PNG (Maks 10MB)</Text>
-                    </>
-                  )}
-                </TouchableOpacity>
+                <View style={{ gap: 10 }}>
+                  <TouchableOpacity
+                    style={styles.dropZone}
+                    onPress={handlePickProof}
+                    activeOpacity={0.8}
+                    disabled={uploading}
+                  >
+                    {uploading ? (
+                      <ActivityIndicator size="small" color="#0D7A53" />
+                    ) : (
+                      <>
+                        <ImageIcon size={28} color="#0D7A53" />
+                        <Text style={styles.dropZoneText}>Pilih Foto dari Galeri</Text>
+                        <Text style={styles.dropZoneSub}>JPG / PNG (Maks 10MB)</Text>
+                      </>
+                    )}
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[styles.dropZone, { backgroundColor: "#F8FAFC", borderColor: "#CBD5E1" }]}
+                    onPress={handleCaptureProof}
+                    activeOpacity={0.8}
+                    disabled={uploading}
+                  >
+                    {uploading ? (
+                      <ActivityIndicator size="small" color="#0D7A53" />
+                    ) : (
+                      <>
+                        <Camera size={26} color="#0284C7" />
+                        <Text style={[styles.dropZoneText, { color: "#0369A1" }]}>Potret Struk dengan Kamera</Text>
+                        <Text style={styles.dropZoneSub}>Ambil foto langsung struk/bukti transfer</Text>
+                      </>
+                    )}
+                  </TouchableOpacity>
+                </View>
               )}
 
               {/* Submit Proof Button */}

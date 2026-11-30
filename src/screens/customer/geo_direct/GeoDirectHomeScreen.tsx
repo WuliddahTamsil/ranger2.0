@@ -50,11 +50,78 @@ interface GeoDirectHomeScreenProps extends Nav {
   authAccount?: any;
 }
 
+export const DEFAULT_GEO_DIRECT_EQUIPMENTS: GeoDirectEquipment[] = [
+  {
+    _id: "EQ-01",
+    code: "EQ-01",
+    name: "Geothermal Dry House",
+    facilityType: "DRYHOUSE",
+    comingSoon: false,
+    isAvailable: true,
+    isActive: true,
+    description:
+      "Layanan pemanfaatan fasilitas pengeringan berbasis geothermal yang memungkinkan petani, koperasi, dan pelaku UMKM mengakses teknologi pengeringan secara praktis, terukur, dan efisien melalui pemesanan digital.",
+    specification:
+      "Kapasitas 4 unit dryhouse, suhu terkontrol 40-50°C, pemantauan kadar air digital presisi.",
+    function: "Pengeringan hasil panen komoditas kopi cherry, biji kakao, dan komoditas perkebunan.",
+    capacity: "4 Unit • Maksimal 6.000 kg / batch (Min. 100 kg)",
+    rentalTerms:
+      "1. Pemesanan melalui sistem GEOVERSE.\n2. Verifikasi DP 30%.\n3. Mematuhi SOP penerimaan bahan baku.",
+    imageUrl: "/uploads/geo_direct/dryhouse_main.jpg",
+    basePrice: 1000,
+    pricingUnit: "per_kg",
+    dpPercentage: 30,
+    pricingFormulaType: "DRYHOUSE_TIERED",
+  },
+  {
+    _id: "EQ-02",
+    code: "EQ-02",
+    name: "Geothermal Dehydrator",
+    facilityType: "DEHYDRATOR",
+    comingSoon: true,
+    isAvailable: false,
+    isActive: true,
+    description:
+      "Fasilitas dehidrasi suhu rendah berbasis panas bumi untuk buah, sayuran, dan komoditas hortikultura bernilai tinggi.",
+    specification:
+      "Sistem tray berputar, kontrol kelembaban otomatis, sirkulasi termal tertutup.",
+    function: "Dehidrasi buah kering, keripik sehat, dan bahan baku herbal.",
+    capacity: "Tahap Pengembangan & Validasi Riset",
+    rentalTerms: "Layanan masih dalam tahap riset.",
+    imageUrl: "/uploads/geo_direct/dryhouse_meja_pengering.jpg",
+    basePrice: 0,
+    pricingUnit: "per_batch",
+    dpPercentage: 30,
+    pricingFormulaType: "STANDARD_DAILY",
+  },
+  {
+    _id: "EQ-03",
+    code: "EQ-03",
+    name: "Geothermal Dry Tube",
+    facilityType: "DRY_TUBE",
+    comingSoon: true,
+    isAvailable: false,
+    isActive: true,
+    description:
+      "Teknologi pengeringan tubular aliran kontinu untuk biji-bijian, rempah, dan komoditas curah dengan efisiensi termal tinggi.",
+    specification:
+      "Tabung penghantar panas bumi spiral terisolasi dengan sirkulasi udara bertekanan.",
+    function: "Pengeringan rempah, jagung, dan biji-bijian curah.",
+    capacity: "Tahap Pengembangan & Validasi Riset",
+    rentalTerms: "Layanan masih dalam tahap riset.",
+    imageUrl: "/uploads/geo_direct/dryhouse_pipa_geothermal.jpg",
+    basePrice: 0,
+    pricingUnit: "per_batch",
+    dpPercentage: 30,
+    pricingFormulaType: "STANDARD_DAILY",
+  },
+];
+
 export const GeoDirectHomeScreen: React.FC<GeoDirectHomeScreenProps> = ({
   navigate,
   authAccount,
 }) => {
-  const [equipments, setEquipments] = useState<GeoDirectEquipment[]>([]);
+  const [equipments, setEquipments] = useState<GeoDirectEquipment[]>(DEFAULT_GEO_DIRECT_EQUIPMENTS);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [dpBalance, setDpBalance] = useState<number>(0);
@@ -79,69 +146,12 @@ export const GeoDirectHomeScreen: React.FC<GeoDirectHomeScreenProps> = ({
       ]);
 
       // Normalize list to ensure the 3 primary facilities are present
-      let items = Array.isArray(list) ? [...list] : [];
-      if (items.length === 0) {
-        items = [
-          {
-            _id: "EQ-01",
-            code: "EQ-01",
-            name: "Geothermal Dry House",
-            facilityType: "DRYHOUSE",
-            comingSoon: false,
-            isAvailable: true,
-            isActive: true,
-            description: "Layanan pemanfaatan fasilitas pengeringan berbasis geothermal yang memungkinkan petani, koperasi, dan pelaku UMKM mengakses teknologi pengeringan secara praktis, terukur, dan efisien melalui pemesanan digital.",
-            specification: "Kapasitas 4 unit dryhouse, suhu terkontrol 40-50°C, pemantauan kadar air digital presisi.",
-            function: "Pengeringan hasil panen komoditas kopi cherry, biji kakao, dan komoditas perkebunan.",
-            capacity: "4 Unit • Maksimal 6.000 kg / batch (Min. 100 kg)",
-            rentalTerms: "1. Pemesanan melalui sistem GEOVERSE.\n2. Verifikasi DP 30%.\n3. Mematuhi SOP penerimaan bahan baku.",
-            basePrice: 1000,
-            pricingUnit: "per_kg",
-            dpPercentage: 30,
-            pricingFormulaType: "DRYHOUSE_TIERED",
-          },
-          {
-            _id: "EQ-02",
-            code: "EQ-02",
-            name: "Geothermal Dehydrator",
-            facilityType: "DEHYDRATOR",
-            comingSoon: true,
-            isAvailable: false,
-            isActive: true,
-            description: "Fasilitas dehidrasi suhu rendah berbasis panas bumi untuk buah, sayuran, dan komoditas hortikultura bernilai tinggi.",
-            specification: "Sistem tray berputar, kontrol kelembaban otomatis, sirkulasi termal tertutup.",
-            function: "Dehidrasi buah kering, keripik sehat, dan bahan baku herbal herbal.",
-            capacity: "Tahap Pengembangan & Validasi Riset",
-            rentalTerms: "Layanan masih dalam tahap riset.",
-            basePrice: 0,
-            pricingUnit: "per_batch",
-            dpPercentage: 30,
-            pricingFormulaType: "STANDARD_DAILY",
-          },
-          {
-            _id: "EQ-03",
-            code: "EQ-03",
-            name: "Geothermal Dry Tube",
-            facilityType: "DRY_TUBE",
-            comingSoon: true,
-            isAvailable: false,
-            isActive: true,
-            description: "Teknologi pengeringan tubular aliran kontinu untuk biji-bijian, rempah, dan komoditas curah dengan efisiensi termal tinggi.",
-            specification: "Tabung penghantar panas bumi spiral terisolasi dengan sirkulasi udara bertekanan.",
-            function: "Pengeringan rempah, jagung, dan biji-bijian curah.",
-            capacity: "Tahap Pengembangan & Validasi Riset",
-            rentalTerms: "Layanan masih dalam tahap riset.",
-            basePrice: 0,
-            pricingUnit: "per_batch",
-            dpPercentage: 30,
-            pricingFormulaType: "STANDARD_DAILY",
-          },
-        ];
-      }
+      let items = Array.isArray(list) && list.length > 0 ? [...list] : DEFAULT_GEO_DIRECT_EQUIPMENTS;
       setEquipments(items);
       setDpBalance(balData.balance || 0);
     } catch (err) {
-      console.warn("Failed to load equipments:", err);
+      console.warn("Failed to load equipments, using defaults:", err);
+      setEquipments(DEFAULT_GEO_DIRECT_EQUIPMENTS);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -181,9 +191,12 @@ export const GeoDirectHomeScreen: React.FC<GeoDirectHomeScreenProps> = ({
       return DRYHOUSE_PHOTOS[0].source;
     }
     if (item.facilityType === "DEHYDRATOR" || item.code === "EQ-02") {
-      return DRYHOUSE_PHOTOS[1]?.source || require("../../../../assets/kanyaah-mart.png");
+      return DRYHOUSE_PHOTOS[1]?.source || DRYHOUSE_PHOTOS[0].source;
     }
-    return DRYHOUSE_PHOTOS[2]?.source || require("../../../../assets/kanyaah-homestay.png");
+    if (item.facilityType === "DRY_TUBE" || item.code === "EQ-03") {
+      return DRYHOUSE_PHOTOS[3]?.source || DRYHOUSE_PHOTOS[0].source;
+    }
+    return DRYHOUSE_PHOTOS[0].source;
   };
 
   return (

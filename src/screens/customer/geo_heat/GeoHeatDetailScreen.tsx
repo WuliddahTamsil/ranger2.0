@@ -58,6 +58,7 @@ export const GeoHeatDetailScreen: React.FC<GeoHeatDetailScreenProps> = ({
   const productId = routeParams?.productId || "gh-prod-steam-01";
   const [product, setProduct] = useState<GeoHeatProduct | null>(null);
   const [loading, setLoading] = useState(true);
+  const [heroImageError, setHeroImageError] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -172,11 +173,12 @@ export const GeoHeatDetailScreen: React.FC<GeoHeatDetailScreenProps> = ({
                 </View>
 
                 <View style={styles.imageWrap}>
-                  {p.imageUrl ? (
+                  {p.imageUrl && !heroImageError ? (
                     <Image
                       source={{ uri: normalizeImageUrl(p.imageUrl) }}
                       style={styles.heroProductImage}
                       resizeMode="cover"
+                      onError={() => setHeroImageError(true)}
                     />
                   ) : (
                     <Image

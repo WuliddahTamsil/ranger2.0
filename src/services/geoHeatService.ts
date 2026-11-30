@@ -295,7 +295,7 @@ export const DEFAULT_GEO_HEAT_PRODUCTS: GeoHeatProduct[] = [
     termsAndConditions:
       "1. Tarif acuan simulasi Rp 149,56/kWhth (menunggu persetujuan resmi komersial PGE).\n2. Memerlukan verifikasi teknis jarak pipa dan heat exchanger.\n3. Wajib mematuhi SOP Keselamatan Kerja & Lingkungan PGE.",
     imageUrl:
-      "https://images.unsplash.com/photo-1542382257-80ede9cfd1c5?w=800&auto=format&fit=crop&q=80",
+      "https://res.cloudinary.com/hdlw3v3n/image/upload/v1795974457/ranger_uploads/ranger_1795974470487_DSC08144_Original.jpg",
     isAvailable: true,
     isPublished: true,
     isActive: true,
@@ -330,7 +330,7 @@ export const DEFAULT_GEO_HEAT_PRODUCTS: GeoHeatProduct[] = [
     termsAndConditions:
       "1. Tarif acuan simulasi Rp 116,00/kWhth (menunggu persetujuan resmi komersial PGE).\n2. Memerlukan instalasi heat exchanger tertutup agar fluida tidak kontak langsung dengan produk.\n3. Verifikasi teknis kapasitas dilakukan oleh tim teknis PGE.",
     imageUrl:
-      "https://images.unsplash.com/photo-1508873696983-2df5293cb32f?w=800&auto=format&fit=crop&q=80",
+      "https://res.cloudinary.com/hdlw3v3n/image/upload/v1795974477/ranger_uploads/ranger_1795974490188_DSC08147_Original.jpg",
     isAvailable: true,
     isPublished: true,
     isActive: true,
