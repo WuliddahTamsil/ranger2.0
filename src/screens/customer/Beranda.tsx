@@ -2651,7 +2651,6 @@ export const Beranda: React.FC<CustomerHomeProps> = ({ navigate, authAccount, on
               <Text style={styles.searchSectionLabel}>Pintasan Layanan</Text>
               <View style={styles.searchShortcutGrid}>
                 {[
-                {[
                   { label: "Geo-Mart", icon: Store, color: "#E11D48", bg: "#FFE4E6", route: "c_marketplace" },
                   { label: "Geo-Shop", icon: ShoppingBag, color: "#DB2777", bg: "#FDF2F8", route: "c_shop_home" },
                   { label: "Geo-Catering", icon: Coffee, color: "#EA580C", bg: "#FFEDD5", route: "c_catering" },
