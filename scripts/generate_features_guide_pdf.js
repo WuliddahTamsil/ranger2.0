@@ -2,6 +2,12 @@ const fs = require("fs");
 const path = require("path");
 const { execSync } = require("child_process");
 
+const logoPath = path.join(__dirname, "..", "assets", "logo.png");
+let logoBase64 = "";
+if (fs.existsSync(logoPath)) {
+  logoBase64 = `data:image/png;base64,${fs.readFileSync(logoPath).toString("base64")}`;
+}
+
 const htmlContent = `<!DOCTYPE html>
 <html lang="id">
 <head>
@@ -49,6 +55,9 @@ const htmlContent = `<!DOCTYPE html>
       margin-bottom: 7px;
     }
     .top-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
       font-size: 8pt;
       color: #475569;
       font-weight: 700;
@@ -56,10 +65,17 @@ const htmlContent = `<!DOCTYPE html>
     .top-left strong {
       color: #0D7A53;
     }
+    .top-logo {
+      height: 28px;
+      width: 28px;
+      object-fit: contain;
+      border-radius: 5px;
+    }
     .top-right {
       font-size: 8pt;
       color: #64748B;
       font-weight: 600;
+      text-align: right;
     }
 
     /* Title Block */
@@ -243,7 +259,10 @@ const htmlContent = `<!DOCTYPE html>
   <!-- ==================== HALAMAN 1 ==================== -->
   <div class="page">
     <div class="top-bar">
-      <div class="top-left">UNTUK: <strong>PT PERTAMINA GEOTHERMAL ENERGY TBK (PGE)</strong></div>
+      <div class="top-left">
+        ${logoBase64 ? `<img src="${logoBase64}" class="top-logo" alt="Logo GEOVERSE">` : ""}
+        <div>UNTUK: <strong>PT PERTAMINA GEOTHERMAL ENERGY TBK (PGE) Kamojang</strong></div>
+      </div>
       <div class="top-right">Tanggal: 30 November 2026</div>
     </div>
 
@@ -255,7 +274,7 @@ const htmlContent = `<!DOCTYPE html>
     <div class="meta-strip">
       <div class="meta-col">
         <div class="meta-label">Untuk:</div>
-        <div class="meta-val">PT Pertamina Geothermal Energy Tbk (PGE Area Kamojang)</div>
+        <div class="meta-val">PT Pertamina Geothermal Energy Tbk (PGE) Kamojang</div>
       </div>
       <div class="meta-col">
         <div class="meta-label">Dari:</div>
@@ -384,7 +403,10 @@ const htmlContent = `<!DOCTYPE html>
   <!-- ==================== HALAMAN 2 ==================== -->
   <div class="page">
     <div class="top-bar">
-      <div class="top-left">UNTUK: <strong>PT PERTAMINA GEOTHERMAL ENERGY TBK (PGE)</strong></div>
+      <div class="top-left">
+        ${logoBase64 ? `<img src="${logoBase64}" class="top-logo" alt="Logo GEOVERSE">` : ""}
+        <div>UNTUK: <strong>PT PERTAMINA GEOTHERMAL ENERGY TBK (PGE) Kamojang</strong></div>
+      </div>
       <div class="top-right">Tanggal: 30 November 2026</div>
     </div>
 
@@ -517,7 +539,10 @@ const htmlContent = `<!DOCTYPE html>
   <!-- ==================== HALAMAN 3 ==================== -->
   <div class="page">
     <div class="top-bar">
-      <div class="top-left">UNTUK: <strong>PT PERTAMINA GEOTHERMAL ENERGY TBK (PGE)</strong></div>
+      <div class="top-left">
+        ${logoBase64 ? `<img src="${logoBase64}" class="top-logo" alt="Logo GEOVERSE">` : ""}
+        <div>UNTUK: <strong>PT PERTAMINA GEOTHERMAL ENERGY TBK (PGE) Kamojang</strong></div>
+      </div>
       <div class="top-right">Tanggal: 30 November 2026</div>
     </div>
 
