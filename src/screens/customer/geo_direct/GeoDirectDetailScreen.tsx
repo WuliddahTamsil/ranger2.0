@@ -518,7 +518,7 @@ export const GeoDirectDetailScreen: React.FC<GeoDirectDetailScreenProps> = ({
         </TouchableOpacity>
         <View style={styles.topBarTitleBox}>
           <Text style={styles.topBarTitle}>Geothermal Dry House</Text>
-          <Text style={styles.topBarSubtitle}>Geo Direct Use • PGE Kamojang</Text>
+          <Text style={styles.topBarSubtitle}>Geo-Direct • PGE Kamojang</Text>
         </View>
         <TouchableOpacity
           onPress={() => navigate("c_geo_direct_history")}
@@ -662,7 +662,7 @@ export const GeoDirectDetailScreen: React.FC<GeoDirectDetailScreenProps> = ({
           <View style={styles.heroTopRow}>
             <View style={styles.categoryPill}>
               <Flame size={12} color="#0D7A53" />
-              <Text style={styles.categoryPillText}>GEO DIRECT USE</Text>
+              <Text style={styles.categoryPillText}>GEO-DIRECT</Text>
             </View>
             <View style={styles.statusPill}>
               <View style={styles.statusDotGreen} />

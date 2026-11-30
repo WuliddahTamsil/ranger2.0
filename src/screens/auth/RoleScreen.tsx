@@ -49,7 +49,7 @@ export const RoleScreen: React.FC<RoleScreenProps> = ({ navigate, onSelectRole }
     {
       role: "pemilik_shop" as const,
       id: "pemilik_shop_home" as const,
-      title: "Pemilik Kanyaah Shop",
+      title: "Pemilik Geo-Shop",
       desc: "Kelola katalog retail, minimarket, supermarket, apotek, dan kebutuhan rumah tangga.",
       icon: ShoppingBag,
       color: "#2563EB",
@@ -58,7 +58,7 @@ export const RoleScreen: React.FC<RoleScreenProps> = ({ navigate, onSelectRole }
     {
       role: "pemilik_laundry" as const,
       id: "pemilik_laundry_home" as const,
-      title: "Pemilik Laundry",
+      title: "Pemilik Geo-Laundry",
       desc: "Terima order cuci kiloan/satuan dan status pengerjaan pakaian.",
       icon: Wind,
       color: "#0284C7",
@@ -67,7 +67,7 @@ export const RoleScreen: React.FC<RoleScreenProps> = ({ navigate, onSelectRole }
     {
       role: "pemilik_kos" as const,
       id: "pemilik_kos_home" as const,
-      title: "Kanyaah Homestay",
+      title: "Geo-Homestay",
       desc: "Kelola homestay, kamar kos, penginapan & tiket wisata.",
       icon: Building2,
       color: "#0D7A53",

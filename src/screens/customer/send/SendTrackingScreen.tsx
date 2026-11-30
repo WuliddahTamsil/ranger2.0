@@ -808,7 +808,7 @@ export const SendTrackingScreen: React.FC<SendTrackingScreenProps> = ({
             />
           )}
           <View style={styles.photoModalFooter}>
-            <Text style={styles.photoModalFooterTitle}>Bukti Foto Serah Terima Kanyaah Send</Text>
+            <Text style={styles.photoModalFooterTitle}>Bukti Foto Serah Terima Geo-Send</Text>
             <Text style={styles.photoModalFooterSub}>{deliveryTimeFormatted}</Text>
           </View>
         </View>

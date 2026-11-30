@@ -870,7 +870,7 @@ export const AdminGeoDirectSection: React.FC<AdminGeoDirectSectionProps> = ({ au
             <Flame size={20} color="#0D7A53" />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.headerTitle} numberOfLines={1}>Manajemen Geo Direct Use</Text>
+            <Text style={styles.headerTitle} numberOfLines={1}>Manajemen Geo-Direct</Text>
             <Text style={styles.headerSubtitle} numberOfLines={1}>
               Penyewaan Alat PGE Center of Excellence Area Kamojang
             </Text>

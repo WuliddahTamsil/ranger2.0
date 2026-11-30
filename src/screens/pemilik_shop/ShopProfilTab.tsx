@@ -815,13 +815,13 @@ export const ShopProfilTab: React.FC<ShopProfilTabProps> = ({
             <Trash2 size={18} color="#DC2626" />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.logoutText, { color: "#DC2626" }]}>Hapus Akun Kanyaah Shop</Text>
+            <Text style={[styles.logoutText, { color: "#DC2626" }]}>Hapus Akun Geo-Shop</Text>
             <Text style={{ fontSize: 10, color: "#EF4444", marginTop: 2 }}>Hapus akun & seluruh data etalase toko secara permanen</Text>
           </View>
         </TouchableOpacity>
       </View>
 
-      <Text style={styles.versionText}>GEOVERSE 2.0 • Mitra Pemilik Kanyaah Shop</Text>
+      <Text style={styles.versionText}>GEOVERSE 2.0 • Mitra Pemilik Geo-Shop</Text>
 
       {/* MODAL 1: Edit Account Info */}
       <Modal visible={accountModalVisible} transparent animationType="slide">

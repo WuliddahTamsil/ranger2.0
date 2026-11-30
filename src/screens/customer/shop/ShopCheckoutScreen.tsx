@@ -500,7 +500,7 @@ export const ShopCheckoutScreen: React.FC<ShopCheckoutScreenProps> = ({
               value={usePoints}
               onValueChange={(val) => {
                 if (val && userPoints <= 0) {
-                  Alert.alert("Point Kosong", "Setor sampah di Kanyaah Recycle untuk mengumpulkan Point!");
+                  Alert.alert("Point Kosong", "Setor sampah di Geo-Recycle untuk mengumpulkan Geo-Point!");
                   return;
                 }
                 setUsePoints(val);

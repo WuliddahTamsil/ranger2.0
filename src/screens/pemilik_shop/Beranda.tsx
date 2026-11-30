@@ -584,7 +584,7 @@ Madu TJ Murni 150g, Kesehatan, 23500, 25, botol, Tresno Joyo, 8997001600055, htt
         >
           <RoleHeader
             name={authAccount?.name || "Mitra Shop"}
-            role="PEMILIK KANYAAH SHOP"
+            role="PEMILIK GEO-SHOP"
             icon={Store}
             fullBleed={false}
             includeTopInset={true}
@@ -600,7 +600,7 @@ Madu TJ Murni 150g, Kesehatan, 23500, 25, botol, Tresno Joyo, 8997001600055, htt
           <View style={styles.heroCopy}>
             <View style={styles.storeTitleRow}>
               <Text style={styles.heroTitle} numberOfLines={2}>
-                {store?.outletName || store?.name || authAccount?.roleData?.outletName || "Outlet Kanyaah Shop"}
+                {store?.outletName || store?.name || authAccount?.roleData?.outletName || "Outlet Geo-Shop"}
               </Text>
               {store?.isOfficialBrandPartner && (
                 <View style={styles.verifiedBadge}>
@@ -782,7 +782,7 @@ Madu TJ Murni 150g, Kesehatan, 23500, 25, botol, Tresno Joyo, 8997001600055, htt
                 Daftar Produk ({filteredProducts.length})
               </Text>
               <Text style={styles.catalogSubtitle}>
-                Katalog aktif langsung tampil di etalase Kanyaah Shop
+                Katalog aktif langsung tampil di etalase Geo-Shop
               </Text>
             </View>
 

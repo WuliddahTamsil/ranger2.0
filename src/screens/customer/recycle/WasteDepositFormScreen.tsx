@@ -109,7 +109,7 @@ export const WasteDepositFormScreen: React.FC<WasteDepositFormScreenProps> = ({ 
               onPress: () =>
                 navigate("login", {
                   targetScreen: "c_recycle_deposit_form",
-                  reason: "Masuk ke akun GEOVERSE untuk membuat tiket setoran sampah Kanyaah Recycle.",
+                  reason: "Masuk ke akun GEOVERSE untuk membuat tiket setoran sampah Geo-Recycle.",
                 }),
             },
           ]

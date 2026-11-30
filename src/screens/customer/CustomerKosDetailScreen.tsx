@@ -2063,7 +2063,7 @@ export const CustomerKosDetailScreen: React.FC<CustomerKosDetailProps> = ({ navi
                     categoryType === "hotel" && { color: "#0284C7" },
                     categoryType === "wisata" && { color: "#D97706" },
                   ]}>
-                    {categoryType === "wisata" ? "KANYAAH WISATA" : categoryType === "hotel" ? "KANYAAH HOMESTAY" : "KANYAAH KOST LIVING"}
+                    {categoryType === "wisata" ? "GEO-WISATA" : categoryType === "hotel" ? "GEO-HOMESTAY" : "GEO-KOST LIVING"}
                   </Text>
                   <Text style={[
                     styles.receiptTypeBadge,

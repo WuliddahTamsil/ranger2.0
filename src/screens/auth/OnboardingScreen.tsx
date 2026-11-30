@@ -16,7 +16,7 @@ const SLIDES: Array<{ title: string; desc: string; visual: OnboardingVisualKind 
   },
   {
     title: "Semua Layanan Komunitas\ndalam Satu Platform",
-    desc: "Kanyaah Ride, Send, Katering, Laundry, Kos/Homestay, dan Bank Sampah terintegrasi secara praktis dan transparan.",
+    desc: "Geo-Ride, Geo-Send, Geo-Catering, Geo-Laundry, Geo-Homestay, dan Geo-Recycle terintegrasi secara praktis dan transparan.",
     visual: "ecosystem",
   },
   {

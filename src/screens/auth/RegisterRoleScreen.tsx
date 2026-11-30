@@ -58,7 +58,7 @@ interface PartnerOption {
 const partnerOptions: PartnerOption[] = [
   {
     role: "driver",
-    title: "Driver Kanyaah (Ride & Send)",
+    title: "Driver Geo-Ride & Geo-Send",
     badge: "Mobilitas & Kirim",
     description: "Layanan ojek antar-jemput penumpang, kurir barang kilat, dan armada jemput sampah.",
     requirement: "Syarat: KTP, SIM aktif, STNK, foto kendaraan (SKCK opsional)",
@@ -66,15 +66,15 @@ const partnerOptions: PartnerOption[] = [
   },
   {
     role: "pemilik_marketplace",
-    title: "Pemilik Marketplace (Kanyaah Mart)",
-    badge: "Kanyaah Mart & UMKM",
+    title: "Pemilik Marketplace (Geo-Mart)",
+    badge: "Geo-Mart & UMKM",
     description: "Jual produk UMKM lokal, kerajinan, olahan makanan, fashion, & komoditas warga.",
     requirement: "Syarat simpel: KTP pemilik & foto produk/toko (NIB opsional)",
     icon: ShoppingBag,
   },
   {
     role: "pemilik_shop",
-    title: "Kanyaah Shop (Toko & Apotek)",
+    title: "Geo-Shop (Toko & Apotek)",
     badge: "Retail & Apotek",
     description: "Minimarket, toko kelontong, retail harian, atau apotek penanggung jawab obat.",
     requirement: "Syarat: KTP & foto toko (SIPA/SIA khusus apotek)",
@@ -82,7 +82,7 @@ const partnerOptions: PartnerOption[] = [
   },
   {
     role: "pemilik_catering",
-    title: "Kanyaah Catering (Kuliner)",
+    title: "Geo-Catering (Kuliner)",
     badge: "Kuliner & Katering",
     description: "Terima pesanan nasi box, prasmanan, kue & aneka kuliner lokal Kamojang.",
     requirement: "Syarat: KTP & foto dapur usaha (NIB & Halal opsional perintis)",
@@ -90,7 +90,7 @@ const partnerOptions: PartnerOption[] = [
   },
   {
     role: "pemilik_laundry",
-    title: "Kanyaah Laundry (Cuci & Setrika)",
+    title: "Geo-Laundry (Cuci & Setrika)",
     badge: "Layanan Laundry",
     description: "Layanan cuci kiloan, satuan, dry clean, dan antar jemput cucian warga.",
     requirement: "Syarat: KTP & foto outlet (NIB & Halal opsional perintis)",
@@ -98,7 +98,7 @@ const partnerOptions: PartnerOption[] = [
   },
   {
     role: "pemilik_kos",
-    title: "Homestay, Kos & Wisata",
+    title: "Geo-Homestay, Kos & Wisata",
     badge: "Hunian & Wisata",
     description: "Kelola kamar kos putri/putra, sewa homestay/villa, serta reservasi tiket wisata.",
     requirement: "Syarat: KTP, bukti kepemilikan/pengelolaan properti, foto kamar & fasilitas",
@@ -106,7 +106,7 @@ const partnerOptions: PartnerOption[] = [
   },
   {
     role: "bank_sampah",
-    title: "Kanyaah Recycle (Bank Sampah)",
+    title: "Geo-Recycle (Bank Sampah)",
     badge: "Unit Daur Ulang",
     description: "Unit penimbangan sampah anorganik warga & pencairan saldo reward (Rp 1.000 = 10 Pts).",
     requirement: "Syarat: KTP pengelola & foto unit bank sampah",
@@ -261,7 +261,7 @@ export const RegisterRoleScreen: React.FC<Props> = ({
                 <View style={styles.benefitItem}>
                   <CheckCircle2 size={15} color={authColors.primary} />
                   <Text style={styles.benefitText}>
-                    Pesan ojek & antar barang praktis via Kanyaah Ride / Send
+                    Pesan ojek & antar barang praktis via Geo-Ride / Geo-Send
                   </Text>
                 </View>
                 <View style={styles.benefitItem}>

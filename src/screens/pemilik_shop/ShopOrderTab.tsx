@@ -843,7 +843,7 @@ export const ShopOrderTab: React.FC<ShopOrderTabProps> = ({
 
               {selectedOrder.pointsDeduction ? (
                 <View style={styles.summaryRow}>
-                  <Text style={styles.summaryLabel}>Kanyaah Poin</Text>
+                  <Text style={styles.summaryLabel}>Geo-Point</Text>
                   <Text style={[styles.summaryVal, { color: "#16A34A" }]}>
                     -{rp(selectedOrder.pointsDeduction)}
                   </Text>

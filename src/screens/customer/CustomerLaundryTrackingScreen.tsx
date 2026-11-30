@@ -800,7 +800,7 @@ export const CustomerLaundryTrackingScreen: React.FC<CustomerLaundryTrackingProp
                     value={usePoints}
                     onValueChange={(val) => {
                       if (val && userPoints <= 0) {
-                        Alert.alert("Poin Tidak Mencukupi", "Anda belum memiliki GEOVERSE Point. Dapatkan poin dari setor Kanyaah Sampah!");
+                        Alert.alert("Poin Tidak Mencukupi", "Anda belum memiliki Geo-Point. Dapatkan poin dari setor sampah di Geo-Recycle!");
                         return;
                       }
                       setUsePoints(val);

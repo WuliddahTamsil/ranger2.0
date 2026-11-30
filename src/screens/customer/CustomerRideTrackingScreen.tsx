@@ -375,14 +375,14 @@ export const CustomerRideTrackingScreen: React.FC<CustomerRideTrackingScreenProp
           ? ` Biaya pembatalan: Rp ${updated.cancellation.fee.toLocaleString("id-ID")}.`
           : "";
         if (Platform.OS === "web") {
-          Alert.alert("Kanyaah Ride", `Pesanan Anda telah dibatalkan.${feeText}`);
+          Alert.alert("Geo-Ride", `Pesanan Anda telah dibatalkan.${feeText}`);
         } else {
           Alert.alert("Perjalanan Dibatalkan", `Pesanan Anda telah dibatalkan.${feeText}`);
         }
       } else {
         const errorMsg = res.message || "Gagal membatalkan pesanan. Silakan coba lagi.";
         if (Platform.OS === "web") {
-          Alert.alert("Kanyaah Ride", errorMsg);
+          Alert.alert("Geo-Ride", errorMsg);
         } else {
           Alert.alert("Gagal Membatalkan", errorMsg);
         }
@@ -390,7 +390,7 @@ export const CustomerRideTrackingScreen: React.FC<CustomerRideTrackingScreenProp
     } catch (err: any) {
       const errorMsg = err.message || "Terjadi kesalahan saat membatalkan perjalanan.";
       if (Platform.OS === "web") {
-        Alert.alert("Kanyaah Ride", errorMsg);
+        Alert.alert("Geo-Ride", errorMsg);
       } else {
         Alert.alert("Gagal", errorMsg);
       }
@@ -403,7 +403,7 @@ export const CustomerRideTrackingScreen: React.FC<CustomerRideTrackingScreenProp
   const handleSubmitComplaint = async () => {
     if (!currentRide) {
       if (Platform.OS === "web") {
-        Alert.alert("Kanyaah Ride", "Pesanan tidak ditemukan.");
+        Alert.alert("Geo-Ride", "Pesanan tidak ditemukan.");
       } else {
         Alert.alert("Gagal", "Pesanan tidak ditemukan.");
       }
@@ -425,7 +425,7 @@ export const CustomerRideTrackingScreen: React.FC<CustomerRideTrackingScreenProp
       } else {
         const errorMsg = res.message || "Silakan coba lagi.";
         if (Platform.OS === "web") {
-          Alert.alert("Kanyaah Ride", errorMsg);
+          Alert.alert("Geo-Ride", errorMsg);
         } else {
           Alert.alert("Gagal Mengajukan", errorMsg);
         }
@@ -433,7 +433,7 @@ export const CustomerRideTrackingScreen: React.FC<CustomerRideTrackingScreenProp
     } catch (err: any) {
       const errorMsg = err.message || "Terjadi kesalahan saat mengirim pengaduan.";
       if (Platform.OS === "web") {
-        Alert.alert("Kanyaah Ride", errorMsg);
+        Alert.alert("Geo-Ride", errorMsg);
       } else {
         Alert.alert("Gagal", errorMsg);
       }
@@ -494,7 +494,7 @@ export const CustomerRideTrackingScreen: React.FC<CustomerRideTrackingScreenProp
         <View style={styles.emptyWrap}>
           <Bike size={48} color="#94A3B8" />
           <Text style={styles.emptyTitle}>Tidak ada perjalanan aktif</Text>
-          <Text style={styles.emptySub}>Mulai pesan Kanyaah Ride untuk bepergian.</Text>
+          <Text style={styles.emptySub}>Mulai pesan Geo-Ride untuk bepergian.</Text>
           <TouchableOpacity
             style={styles.orderNowBtn}
             onPress={() => navigate("c_ride")}
@@ -582,7 +582,7 @@ export const CustomerRideTrackingScreen: React.FC<CustomerRideTrackingScreenProp
       key: "COMPLETED",
       shortLabel: "Selesai",
       title: "Perjalanan Selesai",
-      desc: "Terima kasih telah menggunakan layanan Kanyaah Ride.",
+      desc: "Terima kasih telah menggunakan layanan Geo-Ride.",
       Icon: CheckCircle,
       color: "#15803D",
       bgColor: "#DCFCE7",
@@ -604,7 +604,7 @@ export const CustomerRideTrackingScreen: React.FC<CustomerRideTrackingScreenProp
           <ArrowLeft size={20} color="#0F172A" />
         </TouchableOpacity>
         <View style={styles.headerTitles}>
-          <Text style={styles.headerTitle}>Kanyaah Ride</Text>
+          <Text style={styles.headerTitle}>Geo-Ride</Text>
           <Text style={styles.headerSub}>#{currentRide.orderCode}</Text>
         </View>
         <View style={{ width: 40 }} />
@@ -885,7 +885,7 @@ export const CustomerRideTrackingScreen: React.FC<CustomerRideTrackingScreenProp
           <View style={styles.summaryGrid}>
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Kendaraan</Text>
-              <Text style={styles.summaryVal}>Kanyaah Motor</Text>
+              <Text style={styles.summaryVal}>Geo-Ride Motor</Text>
             </View>
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Jarak Tempuh</Text>
@@ -1020,7 +1020,7 @@ export const CustomerRideTrackingScreen: React.FC<CustomerRideTrackingScreenProp
                     <View style={{ flex: 1 }}>
                       <Text style={styles.ratingDriverName}>{currentRide.driverName || "Driver GEOVERSE"}</Text>
                       <Text style={styles.ratingDriverSub}>
-                        {currentRide.driverVehicle || "Kanyaah Motor"} • {currentRide.driverPlate || "Plat Terverifikasi"}
+                        {currentRide.driverVehicle || "Geo-Ride Motor"} • {currentRide.driverPlate || "Plat Terverifikasi"}
                       </Text>
                     </View>
                   </View>

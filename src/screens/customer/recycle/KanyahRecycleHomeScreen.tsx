@@ -631,7 +631,7 @@ export const KanyahRecycleHomeScreen: React.FC<Props> = ({ navigate, authAccount
 
   const guideSection = (
     <View style={styles.guideCardContainer}>
-      <Text style={styles.guideCardTitle}>Cara Kerja Kanyaah Recycle</Text>
+      <Text style={styles.guideCardTitle}>Cara Kerja Geo-Recycle</Text>
       <View style={styles.guideStepsRow}>
         <View style={styles.guideStepColumn}>
           <View style={styles.guideStepNumberBadge}>
@@ -757,9 +757,9 @@ export const KanyahRecycleHomeScreen: React.FC<Props> = ({ navigate, authAccount
             <View style={styles.headerCenterCol}>
               <View style={styles.headerBadgePill}>
                 <View style={styles.headerBadgeDot} />
-                <Text style={styles.headerBadgeText}>GEOVERSE RECYCLE</Text>
+                <Text style={styles.headerBadgeText}>GEO-RECYCLE</Text>
               </View>
-              <Text style={styles.headerTitle}>Kanyaah Recycle</Text>
+              <Text style={styles.headerTitle}>Geo-Recycle</Text>
             </View>
           </View>
 

@@ -213,7 +213,7 @@ export const GeoDirectHomeScreen: React.FC<GeoDirectHomeScreenProps> = ({
           <ArrowLeft size={20} color="#0F172A" />
         </TouchableOpacity>
         <View style={styles.topBarTitleBox}>
-          <Text style={styles.topBarTitle}>Geo Direct Use</Text>
+          <Text style={styles.topBarTitle}>Geo-Direct</Text>
           <Text style={styles.topBarSubtitle}>PGE Center of Excellence Kamojang</Text>
         </View>
         <TouchableOpacity

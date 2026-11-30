@@ -72,7 +72,7 @@ interface PartnerUnit {
 const DEFAULT_FALLBACK_UNITS: PartnerUnit[] = [
   {
     id: "unit-1",
-    name: "Kanyaah Homestay & Wisata",
+    name: "Geo-Homestay & Wisata",
     type: "wisata",
     tag: "Tiket & Objek Wisata",
     address: "Garut, Jawa Barat",
@@ -315,8 +315,8 @@ export const PemilikKosHomeScreen: React.FC<PemilikKosHomeProps> = ({ navigate, 
         <View style={styles.topHeader}>
           <View style={styles.headerTopRow}>
             <View style={styles.headerLeft}>
-              <Text style={styles.greetingText}>Dashboard Kanyaah Homestay 🍃</Text>
-              <Text style={styles.nameText}>{authAccount?.name || "Mitra Kanyaah"}</Text>
+              <Text style={styles.greetingText}>Dashboard Geo-Homestay 🍃</Text>
+              <Text style={styles.nameText}>{authAccount?.name || "Mitra Geo-Homestay"}</Text>
             </View>
             <View style={styles.headerRight}>
               {/* Chat Pelanggan Button */}

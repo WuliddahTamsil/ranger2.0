@@ -82,13 +82,13 @@ const ROLE_METAS: Record<
   }
 > = {
   customer: { title: "Pelanggan", badge: "Warga Komunitas", icon: UserRound },
-  driver: { title: "Driver Kanyaah", badge: "Ride & Send", icon: Bike },
-  pemilik_shop: { title: "Kanyaah Shop", badge: "Retail & Apotek", icon: Store },
-  pemilik_catering: { title: "Kanyaah Catering", badge: "Kuliner Lokal", icon: Coffee },
-  pemilik_laundry: { title: "Kanyaah Laundry", badge: "Cuci & Setrika", icon: WashingMachine },
-  pemilik_kos: { title: "Homestay, Kos & Wisata", badge: "Hunian & Rekreasi", icon: Building2 },
-  bank_sampah: { title: "Kanyaah Recycle", badge: "Bank Sampah", icon: Scale },
-  pemilik_marketplace: { title: "Pemilik Marketplace (Kanyaah Mart)", badge: "Kanyaah Mart / UMKM", icon: ShoppingBag },
+  driver: { title: "Driver Geo-Ride & Geo-Send", badge: "Geo-Ride & Geo-Send", icon: Bike },
+  pemilik_shop: { title: "Geo-Shop", badge: "Retail & Apotek", icon: Store },
+  pemilik_catering: { title: "Geo-Catering", badge: "Kuliner Lokal", icon: Coffee },
+  pemilik_laundry: { title: "Geo-Laundry", badge: "Cuci & Setrika", icon: WashingMachine },
+  pemilik_kos: { title: "Geo-Homestay, Kos & Wisata", badge: "Hunian & Rekreasi", icon: Building2 },
+  bank_sampah: { title: "Geo-Recycle", badge: "Bank Sampah", icon: Scale },
+  pemilik_marketplace: { title: "Pemilik Marketplace (Geo-Mart)", badge: "Geo-Mart / UMKM", icon: ShoppingBag },
 };
 
 const inputConfig: Record<
@@ -108,7 +108,7 @@ const inputConfig: Record<
     { key: "businessPhone", label: "No. WhatsApp usaha (opsional)", placeholder: "Contoh: 081234567890", required: false },
   ],
   pemilik_shop: [
-    { key: "businessName", label: "Nama toko / apotek", placeholder: "Contoh: Kanyaah Mart / Apotek Sehat" },
+    { key: "businessName", label: "Nama toko / apotek", placeholder: "Contoh: Geo-Shop / Apotek Sehat" },
     { key: "businessAddress", label: "Alamat outlet", placeholder: "Alamat lengkap outlet toko", multiline: true },
   ],
   pemilik_catering: [
@@ -117,7 +117,7 @@ const inputConfig: Record<
     { key: "businessType", label: "Jenis pesanan & spesialisasi", placeholder: "Nasi box, prasmanan, snack box, dll", required: false },
   ],
   pemilik_laundry: [
-    { key: "businessName", label: "Nama usaha laundry", placeholder: "Contoh: Laundry Kanyaah / Bersih Laundry" },
+    { key: "businessName", label: "Nama usaha laundry", placeholder: "Contoh: Geo-Laundry / Bersih Laundry" },
     { key: "businessAddress", label: "Alamat outlet laundry", placeholder: "Alamat lengkap outlet laundry", multiline: true },
     { key: "serviceType", label: "Jenis layanan cucian", placeholder: "Kiloan, satuan, dry clean, express", required: false },
   ],
@@ -756,7 +756,7 @@ const RoleStep: React.FC<{
         }
         text={
           role === "pemilik_marketplace"
-            ? "Isi informasi sederhana toko/UMKM Anda untuk produk Kanyaah Mart."
+            ? "Isi informasi sederhana toko/UMKM Anda untuk produk Geo-Mart."
             : "Isi informasi operasional dasar yang akan tampil pada profil mitra."
         }
       />
@@ -873,7 +873,7 @@ const ShopRoleStep: React.FC<{
       <SectionHeading
         icon={<Store size={18} color={authColors.primary} />}
         title="Profil Toko & Operasional"
-        text="Lengkapi informasi outlet Kanyaah Shop atau Apotek penanggung jawab obat."
+        text="Lengkapi informasi outlet Geo-Shop atau Apotek penanggung jawab obat."
       />
 
       {/* 1. Jaringan / Brand Usaha */}
@@ -1236,7 +1236,7 @@ const DocumentsStep: React.FC<{
         <View style={styles.clientGuidanceBox}>
           <Info size={16} color={authColors.primary} />
           <Text style={styles.clientGuidanceText}>
-            <Text style={{ fontWeight: "700" }}>Kebijakan Mitra UMKM / Marketplace:</Text> Calon mitra cukup mengunggah <Text style={{ fontWeight: "700" }}>KTP Pemilik dan Foto Produk / Toko</Text>. Pendaftaran sangat simpel dan praktis agar UMKM binaan lokal dapat langsung berjualan di Kanyaah Mart.
+            <Text style={{ fontWeight: "700" }}>Kebijakan Mitra UMKM / Marketplace:</Text> Calon mitra cukup mengunggah <Text style={{ fontWeight: "700" }}>KTP Pemilik dan Foto Produk / Toko</Text>. Pendaftaran sangat simpel dan praktis agar UMKM binaan lokal dapat langsung berjualan di Geo-Mart.
           </Text>
         </View>
       );

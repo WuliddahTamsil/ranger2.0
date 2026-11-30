@@ -90,7 +90,7 @@ export const StoreDetailScreen: React.FC<StoreDetailScreenProps> = ({
     if (!store) return;
     try {
       await Share.share({
-        message: `Belanja kebutuhan harian di ${store.name} lewat GEOVERSE KANYAAH SHOP! Pengantaran instan & lengkap.`,
+        message: `Belanja kebutuhan harian di ${store.name} lewat GEOVERSE GEO-SHOP! Pengantaran instan & lengkap.`,
       });
     } catch (e) {
       console.warn("Share error:", e);

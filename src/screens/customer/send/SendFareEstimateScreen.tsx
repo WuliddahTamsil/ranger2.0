@@ -112,7 +112,7 @@ export const SendFareEstimateScreen: React.FC<SendFareEstimateScreenProps> = ({
     if (!authAccount?.id) {
       Alert.alert(
         "Masuk ke Akun Diperlukan",
-        "Silakan masuk ke akun GEOVERSE Anda untuk memproses pesanan pengantaran Kanyaah Send.",
+        "Silakan masuk ke akun GEOVERSE Anda untuk memproses pesanan pengantaran Geo-Send.",
         [
           { text: "Batal", style: "cancel" },
           {
@@ -120,7 +120,7 @@ export const SendFareEstimateScreen: React.FC<SendFareEstimateScreenProps> = ({
             onPress: () =>
               navigate("login", {
                 targetScreen: "c_send_fare",
-                reason: "Masuk ke akun GEOVERSE untuk memesan pengantaran barang Kanyaah Send.",
+                reason: "Masuk ke akun GEOVERSE untuk memesan pengantaran barang Geo-Send.",
               }),
           },
         ]
@@ -398,7 +398,7 @@ export const SendFareEstimateScreen: React.FC<SendFareEstimateScreenProps> = ({
 
               <View style={{ backgroundColor: "#F0FDF4", borderRadius: 8, padding: 8, marginTop: 8, borderWidth: 1, borderColor: "#BBF7D0" }}>
                 <Text style={{ fontSize: 11, color: "#166534", lineHeight: 16 }}>
-                  💡 <Text style={{ fontWeight: "700" }}>Kebijakan Tarif Kanyaah Send:</Text> Beban 0-20 kg bebas biaya penjemputan dasar, kelipatan di atas 20 kg dikenakan Rp3.000/kg. Jangkauan operasional melayani seluruh wilayah Indonesia.
+                  💡 <Text style={{ fontWeight: "700" }}>Kebijakan Tarif Geo-Send:</Text> Beban 0-20 kg bebas biaya penjemputan dasar, kelipatan di atas 20 kg dikenakan Rp3.000/kg. Jangkauan operasional melayani seluruh wilayah Indonesia.
                 </Text>
               </View>
 

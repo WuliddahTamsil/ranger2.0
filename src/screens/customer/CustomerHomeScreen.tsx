@@ -39,17 +39,17 @@ interface CustomerHomeProps extends Nav {
 
 export const CustomerHomeScreen: React.FC<CustomerHomeProps> = ({ navigate, authAccount }) => {
   const row1Categories = [
-    { id: "c_marketplace", name: "Kanyaah\nMart", icon: Store, color: "#1B7A4E", bg: "#E8F5EE" },
-    { id: "c_catering", name: "Kanyaah\nCatering", icon: Coffee, color: "#EA580C", bg: "#FFEDD5" },
-    { id: "c_laundry", name: "Kanyaah\nLaundry", icon: Wind, color: "#0284C7", bg: "#E0F2FE" },
-    { id: "c_kos", name: "Kanyaah\nHomestay", icon: Building2, color: "#9333EA", bg: "#F3E8FF" },
+    { id: "c_marketplace", name: "Geo-\nMart", icon: Store, color: "#1B7A4E", bg: "#E8F5EE" },
+    { id: "c_catering", name: "Geo-\nCatering", icon: Coffee, color: "#EA580C", bg: "#FFEDD5" },
+    { id: "c_laundry", name: "Geo-\nLaundry", icon: Wind, color: "#0284C7", bg: "#E0F2FE" },
+    { id: "c_kos", name: "Geo-\nHomestay", icon: Building2, color: "#9333EA", bg: "#F3E8FF" },
   ] as const;
 
   const row2Categories = [
-    { id: "c_ride", name: "Kanyaah\nRide", icon: Bike, color: "#15803D", bg: "#DCFCE7" },
-    { id: "c_send", name: "Kanyaah\nSend", icon: Package, color: "#B45309", bg: "#FEF3C7" },
-    { id: "c_shop_home", name: "Kanyaah\nShop", icon: ShoppingBag, color: "#15803D", bg: "#E8F5EE" },
-    { id: "c_recycle_home", name: "Kanyaah\nRecycle", icon: Recycle, color: "#047857", bg: "#ECFDF5" },
+    { id: "c_ride", name: "Geo-\nRide", icon: Bike, color: "#15803D", bg: "#DCFCE7" },
+    { id: "c_send", name: "Geo-\nSend", icon: Package, color: "#B45309", bg: "#FEF3C7" },
+    { id: "c_shop_home", name: "Geo-\nShop", icon: ShoppingBag, color: "#15803D", bg: "#E8F5EE" },
+    { id: "c_recycle_home", name: "Geo-\nRecycle", icon: Recycle, color: "#047857", bg: "#ECFDF5" },
   ] as const;
 
   return (

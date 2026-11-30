@@ -113,7 +113,7 @@ export const WastePickupScheduleScreen: React.FC<Props> = ({ navigate, authAccou
             onPress: () =>
               navigate("login", {
                 targetScreen: "c_recycle_pickup_schedule",
-                reason: "Masuk ke akun GEOVERSE untuk memesan penjemputan sampah Kanyaah Recycle.",
+                reason: "Masuk ke akun GEOVERSE untuk memesan penjemputan sampah Geo-Recycle.",
               }),
           },
         ]

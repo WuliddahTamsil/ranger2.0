@@ -892,7 +892,7 @@ export const Beranda: React.FC<CustomerHomeProps> = ({ navigate, authAccount, on
               orderId: o.id,
               participantType: "driver",
               participantName: o.type === "Kanyaah Ride" ? `${o.driverName} (Driver Geo-Ride)` : `${o.driverName} (Kurir)`,
-              lastMessage: o.type === "Kanyaah Ride" ? `Driver Kanyaah Ride ${o.orderCode || `#${o.id.slice(-5)}`}.` : `Kurir mengantar pesanan #${o.id.slice(-5)}.`,
+              lastMessage: o.type === "Kanyaah Ride" ? `Driver Geo-Ride ${o.orderCode || `#${o.id.slice(-5)}`}.` : `Kurir mengantar pesanan #${o.id.slice(-5)}.`,
               updatedAt: "Baru saja",
               unreadCount: 0,
             });
@@ -1785,10 +1785,10 @@ export const Beranda: React.FC<CustomerHomeProps> = ({ navigate, authAccount, on
                   <View>
                     <Text style={styles.activeOrderTypeTitle}>
                       {activeOrder.type === "Kanyaah Ride"
-                        ? "Kanyaah Ride"
+                        ? "Geo-Ride"
                         : activeOrder.type === "Catering"
-                        ? "Katering Dapur"
-                        : "Kanyaah Shop"}
+                        ? "Geo-Catering"
+                        : "Geo-Shop"}
                     </Text>
                     <Text style={styles.activeOrderCode}>
                       {activeOrder.orderCode || `#${String(activeOrder.id).slice(-6).toUpperCase()}`}

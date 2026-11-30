@@ -369,11 +369,11 @@ export const CustomerKosScreen: React.FC<CustomerKosScreenProps> = ({ navigate, 
     const cleanPhone = (phone || "087805987309").replace(/[^0-9]/g, "").replace(/^0/, "62");
     let msg = "";
     if (categoryType === "wisata") {
-      msg = `Halo Pengelola ${name || "Wisata"}, saya ingin konfirmasi perihal tiket wisata ${roomNumber ? `(${roomNumber})` : ""} dengan kode booking ${bookingCode || ""} di Kanyaah.`;
+      msg = `Halo Pengelola ${name || "Wisata"}, saya ingin konfirmasi perihal tiket wisata ${roomNumber ? `(${roomNumber})` : ""} dengan kode booking ${bookingCode || ""} di Geo-Homestay.`;
     } else if (categoryType === "hotel") {
-      msg = `Halo Pengelola ${name || "Homestay"}, saya ingin konfirmasi perihal reservasi unit ${roomNumber || ""} dengan kode booking ${bookingCode || ""} di Kanyaah Homestay.`;
+      msg = `Halo Pengelola ${name || "Homestay"}, saya ingin konfirmasi perihal reservasi unit ${roomNumber || ""} dengan kode booking ${bookingCode || ""} di Geo-Homestay.`;
     } else {
-      msg = `Halo Pengelola ${name || "Kos"}, saya ingin konfirmasi perihal booking sewa Kamar ${roomNumber ? `No. ${roomNumber}` : ""} dengan kode booking ${bookingCode || ""} di Kanyaah Kos.`;
+      msg = `Halo Pengelola ${name || "Kos"}, saya ingin konfirmasi perihal booking sewa Kamar ${roomNumber ? `No. ${roomNumber}` : ""} dengan kode booking ${bookingCode || ""} di Geo-Homestay.`;
     }
     Linking.openURL(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`).catch(() => {});
   };
@@ -428,7 +428,7 @@ export const CustomerKosScreen: React.FC<CustomerKosScreenProps> = ({ navigate, 
         <View style={styles.headerBrandCol}>
           <View style={styles.headerBadgeRow}>
             <View style={styles.goldDot} />
-            <Text style={styles.headerSuperTag}>KANYAAH STAYS</Text>
+            <Text style={styles.headerSuperTag}>GEO-HOMESTAY</Text>
           </View>
           <Text style={styles.headerTitle} numberOfLines={1} ellipsizeMode="tail">
             {mainCategory === "hotel"
@@ -736,7 +736,7 @@ export const CustomerKosScreen: React.FC<CustomerKosScreenProps> = ({ navigate, 
           <View style={styles.privilegeCard}>
             <View style={styles.privilegeBadgeRow}>
               <Sparkles size={12} color="#F59E0B" />
-              <Text style={styles.privilegeBadgeText}>KANYAAH PRIVILEGE</Text>
+              <Text style={styles.privilegeBadgeText}>GEO-PRIVILEGE</Text>
             </View>
             <Text style={styles.privilegeTitle}>
               {mainCategory === "hotel"
@@ -928,7 +928,7 @@ export const CustomerKosScreen: React.FC<CustomerKosScreenProps> = ({ navigate, 
           <View style={styles.trustItem}>
             <ShieldCheck size={20} color="#0F172A" />
             <Text style={styles.trustTitle}>Survei Terverifikasi</Text>
-            <Text style={styles.trustDesc}>Listing foto nyata & disurvei langsung oleh tim Kanyaah.</Text>
+            <Text style={styles.trustDesc}>Listing foto nyata & disurvei langsung oleh tim GEOVERSE.</Text>
           </View>
           <View style={styles.trustItem}>
             <Sparkles size={20} color="#0F172A" />
@@ -964,8 +964,8 @@ export const CustomerKosScreen: React.FC<CustomerKosScreenProps> = ({ navigate, 
                   {activeBooking?.categoryType === "wisata"
                     ? "Tiket resmi & bukti pembayaran lunas"
                     : activeBooking?.categoryType === "hotel"
-                    ? "Bukti pemesanan kamar resmi Kanyaah Homestay"
-                    : "Bukti tanda jadi (DP) sewa kamar resmi Kanyaah Kos"}
+                    ? "Bukti pemesanan kamar resmi Geo-Homestay"
+                    : "Bukti tanda jadi (DP) sewa kamar resmi Geo-Homestay"}
                 </Text>
               </View>
               <TouchableOpacity
@@ -982,10 +982,10 @@ export const CustomerKosScreen: React.FC<CustomerKosScreenProps> = ({ navigate, 
                 <View style={styles.receiptHeader}>
                   <Text style={styles.receiptBrand}>
                     {activeBooking?.categoryType === "wisata"
-                      ? "KANYAAH WISATA"
+                      ? "GEO-WISATA"
                       : activeBooking?.categoryType === "hotel"
-                      ? "KANYAAH HOMESTAY"
-                      : "KANYAAH KOST LIVING"}
+                      ? "GEO-HOMESTAY"
+                      : "GEO-KOST LIVING"}
                   </Text>
                   <Text style={styles.receiptMeta}>
                     {activeBooking?.categoryType === "wisata" ? "Kode Tiket" : "Kode Booking"}: {activeBooking?.bookingCode || "GEO-ONLINE"}

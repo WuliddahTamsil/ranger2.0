@@ -290,7 +290,7 @@ export const SendPaymentScreen: React.FC<SendPaymentScreenProps> = ({
     if (!authAccount?.id) {
       Alert.alert(
         "Masuk ke Akun Diperlukan",
-        "Silakan masuk ke akun GEOVERSE Anda untuk memproses pembayaran pesanan Kanyaah Send.",
+        "Silakan masuk ke akun GEOVERSE Anda untuk memproses pembayaran pesanan Geo-Send.",
         [
           { text: "Batal", style: "cancel" },
           {
@@ -298,7 +298,7 @@ export const SendPaymentScreen: React.FC<SendPaymentScreenProps> = ({
             onPress: () =>
               navigate("login", {
                 targetScreen: "c_send_payment",
-                reason: "Masuk ke akun GEOVERSE untuk menyelesaikan pembayaran pesanan Kanyaah Send.",
+                reason: "Masuk ke akun GEOVERSE untuk menyelesaikan pembayaran pesanan Geo-Send.",
               }),
           },
         ]
@@ -504,7 +504,7 @@ export const SendPaymentScreen: React.FC<SendPaymentScreenProps> = ({
                   value={usePoints}
                   onValueChange={(val) => {
                     if (val && userPoints <= 0) {
-                      Alert.alert("Point Kosong", "Setor sampah di Kanyaah Recycle untuk mengumpulkan Point!");
+                      Alert.alert("Point Kosong", "Setor sampah di Geo-Recycle untuk mengumpulkan Geo-Point!");
                       return;
                     }
                     setUsePoints(val);

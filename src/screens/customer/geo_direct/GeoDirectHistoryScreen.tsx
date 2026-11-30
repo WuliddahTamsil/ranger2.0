@@ -251,7 +251,7 @@ export const GeoDirectHistoryScreen: React.FC<GeoDirectHistoryScreenProps> = ({
           <ArrowLeft size={20} color="#0F172A" />
         </TouchableOpacity>
         <View style={styles.topBarTitleBox}>
-          <Text style={styles.topBarTitle}>Riwayat Sewa Geo Direct</Text>
+          <Text style={styles.topBarTitle}>Riwayat Sewa Geo-Direct</Text>
           <Text style={styles.topBarSubtitle}>Pengajuan & Saldo Deposit DP</Text>
         </View>
         <TouchableOpacity onPress={onRefresh} style={styles.refreshBtn} activeOpacity={0.75}>
@@ -344,7 +344,7 @@ export const GeoDirectHistoryScreen: React.FC<GeoDirectHistoryScreenProps> = ({
           <View style={styles.emptyBox}>
             <FileText size={36} color="#94A3B8" />
             <Text style={styles.emptyTitle}>Belum Ada Pengajuan Sewa</Text>
-            <Text style={styles.emptyDesc}>Pilih alat di katalog Geo Direct Use dan ajukan sewa pertama Anda.</Text>
+            <Text style={styles.emptyDesc}>Pilih alat di katalog Geo-Direct dan ajukan sewa pertama Anda.</Text>
             <TouchableOpacity style={styles.btnExplore} onPress={() => navigate("c_geo_direct")} activeOpacity={0.8}>
               <Text style={styles.btnExploreText}>Buka Katalog Alat</Text>
             </TouchableOpacity>
