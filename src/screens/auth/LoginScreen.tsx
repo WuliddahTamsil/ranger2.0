@@ -203,8 +203,6 @@ export const LoginScreen: React.FC<Props> = ({
               </Pressable>
             </View>
 
-            {/* Google Login temporarily hidden per user request */}
-            {/*
             {Platform.OS !== "ios" && (
               <>
                 <View style={styles.divider}>
@@ -222,7 +220,6 @@ export const LoginScreen: React.FC<Props> = ({
                 />
               </>
             )}
-            */}
 
             {/* Registration Callout */}
             <View style={styles.registerSection}>
